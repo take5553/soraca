@@ -144,10 +144,6 @@ label {
   padding: 2px 10px;
   font-size: 0.85rem;
 }
-.btn.disabled {
-  opacity: 0.5;
-  cursor: default;
-}
 .btn.wide {
   width: 100%;
   padding: 14px;
@@ -160,15 +156,6 @@ label {
   border-radius: var(--radius);
   padding: 12px;
   margin-bottom: 12px;
-}
-summary {
-  cursor: pointer;
-}
-details form {
-  margin-top: 8px;
-  display: grid;
-  gap: 8px;
-  justify-items: start;
 }
 
 .decks,
@@ -222,12 +209,31 @@ details form {
   border-radius: var(--radius);
   padding: 8px 12px;
 }
-.card-row.editing {
-  display: block;
+dialog {
+  width: min(560px, calc(100% - 32px));
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
 }
-.card-row.editing form {
-  display: grid;
-  gap: 8px;
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+dialog h2 {
+  margin: 0 0 12px;
+}
+.keep {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.keep input {
+  flex: none;
+  width: auto;
+}
+.keep[hidden] {
+  display: none;
 }
 .cell {
   white-space: pre-wrap;

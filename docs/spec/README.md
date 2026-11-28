@@ -5,7 +5,7 @@
 | ファイル | 内容 | 主な実装 |
 | --- | --- | --- |
 | [decks.md](decks.md) | デッキ一覧・作成・名前変更・削除 | `src/app.js`, `src/store.js` |
-| [cards.md](cards.md) | カードの追加・まとめて追加・編集・削除・一覧 | `src/app.js`, `src/store.js` |
+| [cards.md](cards.md) | カードの追加・編集（モーダル）・削除・一覧 | `src/app.js`, `src/store.js` |
 | [study.md](study.md) | 出題設定・学習セッション・キー操作 | `src/app.js`, `src/store.js` |
 | [data.md](data.md) | 保存形式・バックアップ／復元・互換性 | `src/store.js`, `src/app.js` |
 

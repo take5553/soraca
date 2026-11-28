@@ -8,6 +8,20 @@
   </head>
   <body>
     <main id="app"></main>
+    <dialog id="card-dialog">
+      <form data-form="card">
+        <h2 data-title></h2>
+        <label>表（問題）<textarea name="front" required rows="3"></textarea></label>
+        <label>裏（答え）<textarea name="back" required rows="3"></textarea></label>
+        <label class="keep"><input type="checkbox" name="keep"> 連続作成</label>
+        <p class="muted small" data-status></p>
+        <div class="row">
+          <span class="muted small grow">Ctrl/⌘ + Enter で確定</span>
+          <button type="button" class="btn" data-action="close-dialog">閉じる</button>
+          <button class="btn primary" data-submit></button>
+        </div>
+      </form>
+    </dialog>
     <script type="module" src="src/app.js"></script>
   </body>
 </html>

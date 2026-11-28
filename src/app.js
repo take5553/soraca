@@ -6,9 +6,10 @@
 import * as S from "./store.js";
 
 const app = document.getElementById("app");
+const dialog = document.getElementById("card-dialog");
 let data = S.load();
 let prefs = S.loadPrefs();
-let editingId = null; // カード管理画面で編集中のカード
+let keepAdding = false; // 「連続作成」のチェック（開いている間だけ覚える）
 let session = null; // { deckId, queue: [cardId], revealed, seen: [cardId] }
 
 const persist = () => S.save(data);
@@ -51,7 +52,6 @@ function renderHome() {
   const decks = data.decks
     .map((d) => {
       const s = S.deckStats(data, d.id);
-      const todo = S.studyCount(s, prefs);
       return `
       <li class="deck">
         <a class="deck-name" href="#/deck/${esc(d.id)}">${esc(d.name)}</a>
@@ -60,11 +60,6 @@ function renderHome() {
           <span class="learned" title="覚えた">${s.learned}</span>
           <span class="muted">/ ${s.total}枚</span>
         </span>
-        ${
-          todo > 0
-            ? `<a class="btn primary" href="#/study/${esc(d.id)}">学習</a>`
-            : `<span class="btn disabled">完了</span>`
-        }
       </li>`;
     })
     .join("");
@@ -99,19 +94,8 @@ function renderDeck(deck) {
     (a, b) => b.createdAt - a.createdAt,
   );
   const rows = cards
-    .map((c) =>
-      c.id === editingId
-        ? `<li class="card-row editing">
-            <form data-form="edit-card" data-id="${esc(c.id)}">
-              <textarea name="front" required rows="2">${esc(c.front)}</textarea>
-              <textarea name="back" required rows="2">${esc(c.back)}</textarea>
-              <div class="row">
-                <button class="btn primary">保存</button>
-                <button type="button" class="btn" data-action="cancel-edit">キャンセル</button>
-              </div>
-            </form>
-          </li>`
-        : `<li class="card-row">
+    .map(
+      (c) => `<li class="card-row">
             <div class="cell front">${esc(c.front)}</div>
             <div class="cell back">${esc(c.back)}</div>
             <div class="cell meta ${c.learned ? "learned" : "unlearned"}">${c.learned ? "覚えた" : "まだ"}</div>
@@ -142,25 +126,10 @@ function renderDeck(deck) {
       </select>
     </div>
 
-    <form class="panel" data-form="add-card">
-      <label>表（問題）<textarea name="front" required rows="2" autofocus></textarea></label>
-      <label>裏（答え）<textarea name="back" required rows="2"></textarea></label>
-      <div class="row">
-        <button class="btn primary">カードを追加</button>
-        <span class="muted small">Ctrl/⌘ + Enter でも追加できます</span>
-      </div>
-    </form>
-
-    <details class="panel">
-      <summary>まとめて追加</summary>
-      <form data-form="bulk-add">
-        <p class="muted small">1行に1枚。「表<b>タブ</b>裏」または「表<b>,</b>裏」の形式です。Excel やスプレッドシートの2列をそのまま貼り付けられます。</p>
-        <textarea name="text" rows="6" placeholder="apple,りんご&#10;dog,犬"></textarea>
-        <button class="btn primary">まとめて追加</button>
-      </form>
-    </details>
-
-    <h2>カード一覧 <span class="muted">（${cards.length}枚）</span></h2>
+    <div class="row">
+      <h2 class="grow">カード一覧 <span class="muted">（${cards.length}枚）</span></h2>
+      <button class="btn" data-action="add-card">＋ カードを追加</button>
+    </div>
     ${cards.length ? `<ul class="cards">${rows}</ul>` : `<p class="empty">カードがまだありません。</p>`}
 
     <footer class="row">
@@ -231,6 +200,58 @@ function toggleLearned() {
   renderStudy();
 }
 
+// ---------- カードの追加・編集（モーダル） ----------
+
+// card を渡すと編集、なければ追加
+function openCardDialog(card) {
+  const form = dialog.querySelector("form");
+  form.reset();
+  form.front.value = card?.front ?? "";
+  form.back.value = card?.back ?? "";
+  form.keep.checked = keepAdding;
+  dialog.dataset.id = card?.id ?? "";
+  dialog.dataset.added = "0";
+  dialog.querySelector("[data-title]").textContent = card
+    ? "カードを編集"
+    : "カードを追加";
+  dialog.querySelector("[data-submit]").textContent = card ? "保存" : "追加";
+  dialog.querySelector(".keep").hidden = !!card;
+  dialog.querySelector("[data-status]").textContent = "";
+  dialog.showModal();
+  form.front.focus();
+}
+
+function submitCardDialog(form) {
+  const front = form.front.value;
+  const back = form.back.value;
+  if (!front.trim() || !back.trim()) return;
+  const { id } = dialog.dataset;
+  if (id) {
+    S.updateCard(data, id, front, back);
+  } else {
+    S.addCard(data, parseRoute().id, front, back);
+    keepAdding = form.keep.checked;
+  }
+  persist();
+  route();
+  if (id || !keepAdding) return dialog.close();
+  // 連続作成: 閉じずに入力欄を空にする
+  const n = Number(dialog.dataset.added) + 1;
+  dialog.dataset.added = String(n);
+  dialog.querySelector("[data-status]").textContent = `${n}枚 追加しました`;
+  form.front.value = "";
+  form.back.value = "";
+  form.front.focus();
+}
+
+dialog.addEventListener("submit", (e) => {
+  e.preventDefault();
+  submitCardDialog(e.target);
+});
+dialog.addEventListener("click", (e) => {
+  if (e.target.closest('[data-action="close-dialog"]')) dialog.close();
+});
+
 // ---------- バックアップ ----------
 
 function exportData() {
@@ -278,12 +299,10 @@ app.addEventListener("click", (e) => {
       S.setLearned(data, id, false);
       persist();
       return route();
+    case "add-card":
+      return openCardDialog();
     case "edit-card":
-      editingId = id;
-      return route();
-    case "cancel-edit":
-      editingId = null;
-      return route();
+      return openCardDialog(data.cards.find((c) => c.id === id));
     case "delete-card":
       if (confirm("このカードを削除しますか？")) {
         S.deleteCard(data, id);
@@ -330,7 +349,6 @@ app.addEventListener("submit", (e) => {
   e.preventDefault();
   const form = e.target;
   const f = Object.fromEntries(new FormData(form));
-  const { id } = parseRoute();
   switch (form.dataset.form) {
     case "add-deck": {
       if (!f.name.trim()) return;
@@ -339,35 +357,11 @@ app.addEventListener("submit", (e) => {
       location.hash = `#/deck/${deck.id}`;
       return;
     }
-    case "add-card":
-      if (!f.front.trim() || !f.back.trim()) return;
-      S.addCard(data, id, f.front, f.back);
-      persist();
-      route();
-      app.querySelector('[data-form="add-card"] textarea')?.focus();
-      return;
-    case "edit-card":
-      S.updateCard(data, form.dataset.id, f.front, f.back);
-      editingId = null;
-      persist();
-      route();
-      return;
-    case "bulk-add": {
-      const items = S.parseBulk(f.text);
-      if (!items.length) {
-        alert("追加できる行がありませんでした。形式を確認してください。");
-        return;
-      }
-      for (const it of items) S.addCard(data, id, it.front, it.back);
-      persist();
-      route();
-      return;
-    }
   }
 });
 
 // Ctrl/⌘ + Enter でフォーム送信
-app.addEventListener("keydown", (e) => {
+document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && e.target.form) {
     e.preventDefault();
     e.target.form.requestSubmit();
@@ -396,7 +390,7 @@ window.addEventListener("storage", (e) => {
 });
 
 window.addEventListener("hashchange", () => {
-  editingId = null;
+  dialog.close();
   route();
 });
 route();

@@ -131,21 +131,6 @@ export function deleteCard(data, id) {
   data.cards = data.cards.filter((c) => c.id !== id);
 }
 
-// 1 行 1 枚。「表<TAB>裏」か「表,裏」（最初の区切りで分ける）
-export function parseBulk(text) {
-  const result = [];
-  for (const line of text.split(/\r?\n/)) {
-    if (!line.trim()) continue;
-    const sep = line.includes("\t") ? "\t" : ",";
-    const i = line.indexOf(sep);
-    if (i < 0) continue;
-    const front = line.slice(0, i).trim();
-    const back = line.slice(i + 1).trim();
-    if (front && back) result.push({ front, back });
-  }
-  return result;
-}
-
 export function deckStats(data, deckId) {
   const cards = deckCards(data, deckId);
   const learned = cards.filter((c) => c.learned).length;
