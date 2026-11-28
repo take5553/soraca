@@ -201,7 +201,7 @@ function renderStudy() {
         <span class="wide-only">クリックで${verb} <kbd>Space</kbd></span>
         <span class="narrow-only">タップで${verb}</span>
       </p>
-      <div class="face" data-action="flip">${done ? "終了！" : esc(revealed ? card.back : card.front)}</div>
+      <div class="face" data-action="flip">${done ? "終了！" : esc(revealed ? card.back : card.front)}${done ? "" : `<button class="edit-btn" data-action="edit-card" data-id="${esc(card.id)}" title="カードを編集" aria-label="カードを編集"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg></button>`}</div>
       <div class="study-actions">
         <button class="pill" data-action="step-back"${i === 0 && !revealed ? " disabled" : ""}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
@@ -288,7 +288,9 @@ function submitCardDialog(form) {
     keepAdding = form.keep.checked;
   }
   persist();
-  route();
+  // 学習中は作り直さずに今のカードを描き直す
+  if (session) renderStudy();
+  else route();
   if (id || !keepAdding) return dialog.close();
   // 連続作成: 閉じずに入力欄を空にする
   const n = Number(dialog.dataset.added) + 1;
@@ -455,7 +457,8 @@ document.addEventListener("keydown", (e) => {
 
 // 学習中のキーボード操作: スペース・→ = 進む、← = 戻る、Enter = 暗記済みの切り替え
 document.addEventListener("keydown", (e) => {
-  if (location.hash.split("/")[1] !== "study" || !session) return;
+  if (location.hash.split("/")[1] !== "study" || !session || dialog.open)
+    return;
   if (e.target.closest?.("input, textarea")) return;
   if (e.key === " " || e.key === "ArrowRight") {
     e.preventDefault();
