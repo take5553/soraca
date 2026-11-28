@@ -194,7 +194,7 @@ function renderStudy() {
         <span class="pos">${Math.min(i + 1, ids.length)} / ${ids.length}</span>
       </header>
       <div class="progress">
-        <div class="bar"><span style="width: ${pct}%"></span></div>
+        <div class="progress-bar"><span style="width: ${pct}%"></span></div>
         <span class="pct">${pct}%</span>
       </div>
       <p class="hint">

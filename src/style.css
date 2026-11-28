@@ -383,14 +383,14 @@ dialog h2 {
   margin: 12px auto 0;
   width: min(100%, 640px);
 }
-.bar {
+.progress-bar {
   flex: 1;
   height: 4px;
   border-radius: 2px;
   background: var(--border);
   overflow: hidden;
 }
-.bar span {
+.progress-bar span {
   display: block;
   height: 100%;
   background: var(--primary);
