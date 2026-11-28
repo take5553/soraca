@@ -99,12 +99,6 @@ input {
   width: auto;
   min-width: 0;
 }
-.prefs {
-  margin-bottom: 12px;
-}
-.prefs select {
-  width: auto;
-}
 textarea {
   resize: vertical;
 }
@@ -143,6 +137,10 @@ label {
 .btn.small {
   padding: 2px 10px;
   font-size: 0.85rem;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 .btn.wide {
   width: 100%;

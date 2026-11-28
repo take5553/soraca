@@ -7,6 +7,7 @@ import * as S from "./store.js";
 
 const app = document.getElementById("app");
 const dialog = document.getElementById("card-dialog");
+const studyDialog = document.getElementById("study-dialog");
 let data = S.load();
 let prefs = S.loadPrefs();
 let keepAdding = false; // 「連続作成」のチェック（開いている間だけ覚える）
@@ -84,9 +85,6 @@ function renderHome() {
     </footer>`;
 }
 
-const option = (value, label, current) =>
-  `<option value="${value}"${value === current ? " selected" : ""}>${label}</option>`;
-
 // ---------- カード管理 ----------
 
 function renderDeck(deck) {
@@ -113,18 +111,8 @@ function renderDeck(deck) {
     <header class="row">
       <a class="btn" href="#/">← 戻る</a>
       <h1 class="grow">${esc(deck.name)}</h1>
-      ${S.studyCount(s, prefs) > 0 ? `<a class="btn primary" href="#/study/${esc(deck.id)}">学習する</a>` : ""}
+      ${s.total > 0 ? `<button class="btn primary" data-action="open-study">学習する</button>` : ""}
     </header>
-    <div class="row prefs">
-      <select data-action="pref" name="scope" aria-label="出題範囲">
-        ${option("unlearned", "まだのカードだけ", prefs.scope)}
-        ${option("all", "全部", prefs.scope)}
-      </select>
-      <select data-action="pref" name="order" aria-label="出題順">
-        ${option("added", "追加順", prefs.order)}
-        ${option("shuffle", "シャッフル", prefs.order)}
-      </select>
-    </div>
 
     <div class="row">
       <h2 class="grow">カード一覧 <span class="muted">（${cards.length}枚）</span></h2>
@@ -248,9 +236,43 @@ dialog.addEventListener("submit", (e) => {
   e.preventDefault();
   submitCardDialog(e.target);
 });
-dialog.addEventListener("click", (e) => {
-  if (e.target.closest('[data-action="close-dialog"]')) dialog.close();
+
+// ---------- 学習の設定（モーダル） ----------
+
+function openStudyDialog() {
+  const form = studyDialog.querySelector("form");
+  form.scope.value = prefs.scope;
+  form.order.value = prefs.order;
+  updateStudyCount();
+  studyDialog.showModal();
+}
+
+function updateStudyCount() {
+  const form = studyDialog.querySelector("form");
+  const n = S.studyCount(S.deckStats(data, parseRoute().id), {
+    scope: form.scope.value,
+  });
+  studyDialog.querySelector("[data-count]").textContent = n
+    ? `${n}枚 出題します`
+    : "出題するカードがありません";
+  studyDialog.querySelector("[data-submit]").disabled = !n;
+}
+
+studyDialog.addEventListener("change", updateStudyCount);
+studyDialog.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const form = e.target;
+  prefs = { scope: form.scope.value, order: form.order.value };
+  S.savePrefs(prefs);
+  studyDialog.close();
+  location.hash = `#/study/${encodeURIComponent(parseRoute().id)}`;
 });
+
+for (const d of [dialog, studyDialog]) {
+  d.addEventListener("click", (e) => {
+    if (e.target.closest('[data-action="close-dialog"]')) d.close();
+  });
+}
 
 // ---------- バックアップ ----------
 
@@ -301,6 +323,8 @@ app.addEventListener("click", (e) => {
       return route();
     case "add-card":
       return openCardDialog();
+    case "open-study":
+      return openStudyDialog();
     case "edit-card":
       return openCardDialog(data.cards.find((c) => c.id === id));
     case "delete-card":
@@ -334,11 +358,6 @@ app.addEventListener("click", (e) => {
 });
 
 app.addEventListener("change", (e) => {
-  if (e.target.dataset.action === "pref") {
-    prefs = { ...prefs, [e.target.name]: e.target.value };
-    S.savePrefs(prefs);
-    return route();
-  }
   if (e.target.dataset.action === "import" && e.target.files[0]) {
     importData(e.target.files[0]);
     e.target.value = "";
@@ -391,6 +410,7 @@ window.addEventListener("storage", (e) => {
 
 window.addEventListener("hashchange", () => {
   dialog.close();
+  studyDialog.close();
   route();
 });
 route();
