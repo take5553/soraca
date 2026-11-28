@@ -11,7 +11,7 @@ const studyDialog = document.getElementById("study-dialog");
 let data = S.load();
 let prefs = S.loadPrefs();
 let keepAdding = false; // 「連続作成」のチェック（開いている間だけ覚える）
-let session = null; // { deckId, queue: [cardId], revealed }
+let session = null; // { deckId, queue: [cardId], total, revealed }
 
 const persist = () => S.save(data);
 
@@ -40,6 +40,7 @@ function route() {
       queue: S.studyQueue(data, id, prefs),
       revealed: false,
     };
+    session.total = session.queue.length;
     return renderStudy();
   }
   if (location.hash && location.hash !== "#/") location.hash = "#/";
@@ -170,10 +171,6 @@ function renderStudy() {
   ) {
     session.queue.shift();
   }
-  const header = `
-    <header class="row">
-      <a class="btn" href="#/deck/${esc(deck.id)}">← ${esc(deck.name)}</a>
-    </header>`;
 
   // 一巡したらデッキ詳細へ戻る
   if (!session.queue.length) {
@@ -182,14 +179,30 @@ function renderStudy() {
   }
 
   const card = data.cards.find((c) => c.id === session.queue[0]);
-  app.innerHTML = `${header}
-    <div class="study-card flip" data-action="flip" title="クリックで${session.revealed ? "次へ" : "答え"}（スペース）">
-      <div class="face">${esc(session.revealed ? card.back : card.front)}</div>
-      <button class="check${card.learned ? " on" : ""}" data-action="learned" title="暗記済み（1）" aria-label="暗記済み" aria-pressed="${card.learned}">
+  const pos = session.total - session.queue.length + 1;
+  const text = session.revealed ? card.back : card.front;
+  const verb = session.revealed ? "次へ" : "答えを表示";
+  app.innerHTML = `
+    <div class="study">
+      <header class="study-bar">
+        <a class="back" href="#/deck/${esc(deck.id)}" aria-label="中断してデッキに戻る">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          <span class="wide-only">中断してデッキに戻る</span>
+        </a>
+        <span class="title">${esc(deck.name)}</span>
+        <span class="pos">${pos} / ${session.total}</span>
+      </header>
+      <div class="progress"><span style="width: ${((pos - 1) / session.total) * 100}%"></span></div>
+      <p class="hint">
+        <span class="wide-only">クリックで${verb} <kbd>Space</kbd></span>
+        <span class="narrow-only">タップで${verb}</span>
+      </p>
+      <div class="face${text.length > 30 ? " long" : ""}${session.revealed ? " back" : ""}" data-action="flip">${esc(text)}</div>
+      <button class="learn${card.learned ? " on" : ""}" data-action="learned" aria-pressed="${card.learned}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        暗記済み <kbd class="wide-only">Enter</kbd>
       </button>
-    </div>
-    <button class="btn wide end" data-action="end-study">終了する</button>`;
+    </div>`;
 }
 
 // 1 回目で答えを表示、2 回目で次のカードへ（状態は変えない）
@@ -339,9 +352,6 @@ app.addEventListener("click", (e) => {
       return flip();
     case "learned":
       return toggleLearned();
-    case "end-study":
-      location.hash = `#/deck/${encodeURIComponent(session.deckId)}`;
-      return;
     case "set-learned":
     case "unset-learned":
       S.setLearned(data, id, action === "set-learned");
@@ -413,13 +423,13 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// 学習中のキーボード操作: スペース/Enter = カードをクリック、1 = 暗記済みの切り替え
+// 学習中のキーボード操作: スペース = カードをクリック、Enter = 暗記済みの切り替え
 document.addEventListener("keydown", (e) => {
   if (!session?.queue.length || e.target.closest?.("input, textarea")) return;
-  if (e.key === " " || e.key === "Enter") {
+  if (e.key === " ") {
     e.preventDefault();
     flip();
-  } else if (e.key === "1") {
+  } else if (e.key === "Enter") {
     e.preventDefault();
     toggleLearned();
   }
