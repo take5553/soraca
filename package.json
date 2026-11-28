@@ -1,0 +1,16 @@
+{
+  "name": "anki3",
+  "version": "0.1.0",
+  "private": true,
+  "description": "個人用のシンプルな暗記カード Web アプリ",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test",
+    "lint": "biome check .",
+    "fmt": "biome check --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9"
+  }
+}
