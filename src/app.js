@@ -9,7 +9,7 @@ const app = document.getElementById("app");
 let data = S.load();
 let prefs = S.loadPrefs();
 let editingId = null; // カード管理画面で編集中のカード
-let session = null; // { deckId, queue: [cardId], revealed, seen, learned }
+let session = null; // { deckId, queue: [cardId], revealed, seen: [cardId] }
 
 const persist = () => S.save(data);
 
@@ -36,8 +36,7 @@ function route() {
       deckId: id,
       queue: S.studyQueue(data, id, prefs),
       revealed: false,
-      seen: 0,
-      learned: 0,
+      seen: [],
     };
     return renderStudy();
   }
@@ -72,16 +71,6 @@ function renderHome() {
 
   app.innerHTML = `
     <header><h1>暗記カード</h1></header>
-    <div class="row prefs">
-      <select data-action="pref" name="scope" aria-label="出題範囲">
-        ${option("unlearned", "まだのカードだけ", prefs.scope)}
-        ${option("all", "全部", prefs.scope)}
-      </select>
-      <select data-action="pref" name="order" aria-label="出題順">
-        ${option("added", "追加順", prefs.order)}
-        ${option("shuffle", "シャッフル", prefs.order)}
-      </select>
-    </div>
     ${
       data.decks.length
         ? `<p class="legend"><span class="unlearned">■</span> まだ <span class="learned">■</span> 覚えた</p>
@@ -142,6 +131,16 @@ function renderDeck(deck) {
       <h1 class="grow">${esc(deck.name)}</h1>
       ${S.studyCount(s, prefs) > 0 ? `<a class="btn primary" href="#/study/${esc(deck.id)}">学習する</a>` : ""}
     </header>
+    <div class="row prefs">
+      <select data-action="pref" name="scope" aria-label="出題範囲">
+        ${option("unlearned", "まだのカードだけ", prefs.scope)}
+        ${option("all", "全部", prefs.scope)}
+      </select>
+      <select data-action="pref" name="order" aria-label="出題順">
+        ${option("added", "追加順", prefs.order)}
+        ${option("shuffle", "シャッフル", prefs.order)}
+      </select>
+    </div>
 
     <form class="panel" data-form="add-card">
       <label>表（問題）<textarea name="front" required rows="2" autofocus></textarea></label>
@@ -187,10 +186,13 @@ function renderStudy() {
     </header>`;
 
   if (!session.queue.length) {
+    const learned = data.cards.filter(
+      (c) => c.learned && session.seen.includes(c.id),
+    ).length;
     app.innerHTML = `${header}
       <div class="study-card done">
         <p class="big">おつかれさまでした！</p>
-        <p>${session.seen}枚 学習して、${session.learned}枚を覚えました。</p>
+        <p>${session.seen.length}枚 学習しました（覚えた: ${learned}枚）。</p>
         <a class="btn primary" href="#/">デッキ一覧へ</a>
       </div>`;
     return;
@@ -200,7 +202,7 @@ function renderStudy() {
   app.innerHTML = `${header}
     <div class="study-card flip" data-action="flip" title="クリックで${session.revealed ? "次へ" : "答え"}（スペース）">
       <div class="face">${esc(session.revealed ? card.back : card.front)}</div>
-      <button class="check" data-action="learned" title="覚えた（1）" aria-label="覚えた">
+      <button class="check${card.learned ? " on" : ""}" data-action="learned" title="覚えた（1）" aria-label="覚えた" aria-pressed="${card.learned}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
       </button>
     </div>
@@ -216,17 +218,17 @@ function flip() {
 
 // 一巡したら終わり（戻さない）
 function next() {
-  session.queue.shift();
-  session.seen++;
+  session.seen.push(session.queue.shift());
   session.revealed = false;
   renderStudy();
 }
 
-function markLearned() {
-  S.setLearned(data, session.queue[0], true);
+// 覚えた／まだを切り替える（カードはそのまま）
+function toggleLearned() {
+  const card = data.cards.find((c) => c.id === session.queue[0]);
+  S.setLearned(data, card.id, !card.learned);
   persist();
-  session.learned++;
-  next();
+  renderStudy();
 }
 
 // ---------- バックアップ ----------
@@ -267,8 +269,9 @@ app.addEventListener("click", (e) => {
     case "flip":
       return flip();
     case "learned":
-      return markLearned();
+      return toggleLearned();
     case "end-study":
+      session.seen.push(...session.queue.splice(0, 1));
       session.queue = [];
       return renderStudy();
     case "unlearn":
@@ -371,7 +374,7 @@ app.addEventListener("keydown", (e) => {
   }
 });
 
-// 学習中のキーボード操作: スペース/Enter = カードをクリック、1 = 覚えた
+// 学習中のキーボード操作: スペース/Enter = カードをクリック、1 = 覚えたの切り替え
 document.addEventListener("keydown", (e) => {
   if (!session?.queue.length || e.target.closest?.("input, textarea")) return;
   if (e.key === " " || e.key === "Enter") {
@@ -379,7 +382,7 @@ document.addEventListener("keydown", (e) => {
     flip();
   } else if (e.key === "1") {
     e.preventDefault();
-    markLearned();
+    toggleLearned();
   }
 });
 
