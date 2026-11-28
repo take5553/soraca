@@ -11,7 +11,7 @@ const studyDialog = document.getElementById("study-dialog");
 let data = S.load();
 let prefs = S.loadPrefs();
 let keepAdding = false; // 「連続作成」のチェック（開いている間だけ覚える）
-let session = null; // { deckId, queue: [cardId], revealed, seen: [cardId] }
+let session = null; // { deckId, queue: [cardId], revealed }
 
 const persist = () => S.save(data);
 
@@ -32,13 +32,13 @@ function parseRoute() {
 function route() {
   const { page, id } = parseRoute();
   const deck = id && S.getDeck(data, id);
+  session = null;
   if (page === "deck" && deck) return renderDeck(deck);
   if (page === "study" && deck) {
     session = {
       deckId: id,
       queue: S.studyQueue(data, id, prefs),
       revealed: false,
-      seen: [],
     };
     return renderStudy();
   }
@@ -57,8 +57,8 @@ function renderHome() {
       <li class="deck">
         <a class="deck-name" href="#/deck/${esc(d.id)}">${esc(d.name)}</a>
         <span class="counts">
-          <span class="unlearned" title="まだ">${s.unlearned}</span>
-          <span class="learned" title="覚えた">${s.learned}</span>
+          <span class="unlearned" title="未暗記">${s.unlearned}</span>
+          <span class="learned" title="暗記済み">${s.learned}</span>
           <span class="muted">/ ${s.total}枚</span>
         </span>
       </li>`;
@@ -69,7 +69,7 @@ function renderHome() {
     <header><h1>暗記カード</h1></header>
     ${
       data.decks.length
-        ? `<p class="legend"><span class="unlearned">■</span> まだ <span class="learned">■</span> 覚えた</p>
+        ? `<p class="legend"><span class="unlearned">■</span> 未暗記 <span class="learned">■</span> 暗記済み</p>
            <ul class="decks">${decks}</ul>`
         : `<p class="empty">まだデッキがありません。下からデッキを作りましょう。</p>`
     }
@@ -96,9 +96,9 @@ function renderDeck(deck) {
       (c) => `<li class="card-row">
             <div class="cell front">${esc(c.front)}</div>
             <div class="cell back">${esc(c.back)}</div>
-            <div class="cell meta ${c.learned ? "learned" : "unlearned"}">${c.learned ? "覚えた" : "まだ"}</div>
+            <div class="cell meta ${c.learned ? "learned" : "unlearned"}">${c.learned ? "暗記済み" : "未暗記"}</div>
             <div class="cell actions">
-              ${c.learned ? `<button class="btn small" data-action="unlearn" data-id="${esc(c.id)}">まだに戻す</button>` : ""}
+              <button class="btn small" data-action="set-learned" data-id="${esc(c.id)}" data-learned="${c.learned ? "" : "1"}">${c.learned ? "暗記済みを解除" : "暗記済みにする"}</button>
               <button class="btn small" data-action="edit-card" data-id="${esc(c.id)}">編集</button>
               <button class="btn small danger" data-action="delete-card" data-id="${esc(c.id)}">削除</button>
             </div>
@@ -142,16 +142,9 @@ function renderStudy() {
       <a class="btn" href="#/deck/${esc(deck.id)}">← ${esc(deck.name)}</a>
     </header>`;
 
+  // 一巡したらデッキ詳細へ戻る
   if (!session.queue.length) {
-    const learned = data.cards.filter(
-      (c) => c.learned && session.seen.includes(c.id),
-    ).length;
-    app.innerHTML = `${header}
-      <div class="study-card done">
-        <p class="big">おつかれさまでした！</p>
-        <p>${session.seen.length}枚 学習しました（覚えた: ${learned}枚）。</p>
-        <a class="btn primary" href="#/">デッキ一覧へ</a>
-      </div>`;
+    location.hash = `#/deck/${encodeURIComponent(deck.id)}`;
     return;
   }
 
@@ -159,7 +152,7 @@ function renderStudy() {
   app.innerHTML = `${header}
     <div class="study-card flip" data-action="flip" title="クリックで${session.revealed ? "次へ" : "答え"}（スペース）">
       <div class="face">${esc(session.revealed ? card.back : card.front)}</div>
-      <button class="check${card.learned ? " on" : ""}" data-action="learned" title="覚えた（1）" aria-label="覚えた" aria-pressed="${card.learned}">
+      <button class="check${card.learned ? " on" : ""}" data-action="learned" title="暗記済み（1）" aria-label="暗記済み" aria-pressed="${card.learned}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
       </button>
     </div>
@@ -175,12 +168,12 @@ function flip() {
 
 // 一巡したら終わり（戻さない）
 function next() {
-  session.seen.push(session.queue.shift());
+  session.queue.shift();
   session.revealed = false;
   renderStudy();
 }
 
-// 覚えた／まだを切り替える（カードはそのまま）
+// 暗記済みを切り替える（カードはそのまま）
 function toggleLearned() {
   const card = data.cards.find((c) => c.id === session.queue[0]);
   S.setLearned(data, card.id, !card.learned);
@@ -314,11 +307,10 @@ app.addEventListener("click", (e) => {
     case "learned":
       return toggleLearned();
     case "end-study":
-      session.seen.push(...session.queue.splice(0, 1));
-      session.queue = [];
-      return renderStudy();
-    case "unlearn":
-      S.setLearned(data, id, false);
+      location.hash = `#/deck/${encodeURIComponent(session.deckId)}`;
+      return;
+    case "set-learned":
+      S.setLearned(data, id, el.dataset.learned === "1");
       persist();
       return route();
     case "add-card":
@@ -387,7 +379,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// 学習中のキーボード操作: スペース/Enter = カードをクリック、1 = 覚えたの切り替え
+// 学習中のキーボード操作: スペース/Enter = カードをクリック、1 = 暗記済みの切り替え
 document.addEventListener("keydown", (e) => {
   if (!session?.queue.length || e.target.closest?.("input, textarea")) return;
   if (e.key === " " || e.key === "Enter") {

@@ -22,7 +22,7 @@
 }
 ```
 
-- `createdAt` はミリ秒時刻。`learned` は覚えたかどうか（自己判断）。
+- `createdAt` はミリ秒時刻。`learned` は暗記済みかどうか（自己判断）。
 - version 1（SRS 時代）の `srs` 項目は読み込み時に捨て、`learned = false` として扱う（[ADR 0003](../adr/0003-drop-srs.md)）。localStorage のキーは `anki3:v1` のまま。
 - ID は「現在時刻の 36 進 + 乱数」。`crypto.randomUUID` は LAN の IP（非 HTTPS）では使えないため使わない。
 
