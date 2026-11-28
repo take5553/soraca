@@ -3,20 +3,13 @@
 //   #/deck/<id>   カード管理
 //   #/study/<id>  学習
 
-import { formatInterval, GRADES, nextInterval, review } from "./srs.js";
 import * as S from "./store.js";
 
 const app = document.getElementById("app");
 let data = S.load();
+let prefs = S.loadPrefs();
 let editingId = null; // カード管理画面で編集中のカード
 let session = null; // { deckId, queue: [cardId], revealed, studied }
-
-const GRADE_LABELS = {
-  again: "もう一度",
-  hard: "難しい",
-  good: "普通",
-  easy: "簡単",
-};
 
 const persist = () => S.save(data);
 
@@ -41,7 +34,7 @@ function route() {
   if (page === "study" && deck) {
     session = {
       deckId: id,
-      queue: S.studyQueue(data, id),
+      queue: S.studyQueue(data, id, prefs),
       revealed: false,
       studied: 0,
     };
@@ -58,13 +51,13 @@ function renderHome() {
   const decks = data.decks
     .map((d) => {
       const s = S.deckStats(data, d.id);
-      const todo = s.due + s.new;
+      const todo = S.studyCount(s, prefs);
       return `
       <li class="deck">
         <a class="deck-name" href="#/deck/${esc(d.id)}">${esc(d.name)}</a>
         <span class="counts">
-          <span class="due" title="復習">${s.due}</span>
-          <span class="new" title="新規">${s.new}</span>
+          <span class="unlearned" title="まだ">${s.unlearned}</span>
+          <span class="learned" title="覚えた">${s.learned}</span>
           <span class="muted">/ ${s.total}枚</span>
         </span>
         ${
@@ -78,9 +71,19 @@ function renderHome() {
 
   app.innerHTML = `
     <header><h1>暗記カード</h1></header>
+    <div class="row prefs">
+      <select data-action="pref" name="scope" aria-label="出題範囲">
+        ${option("unlearned", "まだのカードだけ", prefs.scope)}
+        ${option("all", "全部", prefs.scope)}
+      </select>
+      <select data-action="pref" name="order" aria-label="出題順">
+        ${option("added", "追加順", prefs.order)}
+        ${option("shuffle", "シャッフル", prefs.order)}
+      </select>
+    </div>
     ${
       data.decks.length
-        ? `<p class="legend"><span class="due">■</span> 復習 <span class="new">■</span> 新規</p>
+        ? `<p class="legend"><span class="unlearned">■</span> まだ <span class="learned">■</span> 覚えた</p>
            <ul class="decks">${decks}</ul>`
         : `<p class="empty">まだデッキがありません。下からデッキを作りましょう。</p>`
     }
@@ -95,6 +98,9 @@ function renderHome() {
       </label>
     </footer>`;
 }
+
+const option = (value, label, current) =>
+  `<option value="${value}"${value === current ? " selected" : ""}>${label}</option>`;
 
 // ---------- カード管理 ----------
 
@@ -118,8 +124,9 @@ function renderDeck(deck) {
         : `<li class="card-row">
             <div class="cell front">${esc(c.front)}</div>
             <div class="cell back">${esc(c.back)}</div>
-            <div class="cell meta muted">${dueLabel(c)}</div>
+            <div class="cell meta ${c.learned ? "learned" : "unlearned"}">${c.learned ? "覚えた" : "まだ"}</div>
             <div class="cell actions">
+              ${c.learned ? `<button class="btn small" data-action="unlearn" data-id="${esc(c.id)}">まだに戻す</button>` : ""}
               <button class="btn small" data-action="edit-card" data-id="${esc(c.id)}">編集</button>
               <button class="btn small danger" data-action="delete-card" data-id="${esc(c.id)}">削除</button>
             </div>
@@ -132,7 +139,7 @@ function renderDeck(deck) {
     <header class="row">
       <a class="btn" href="#/">← 戻る</a>
       <h1 class="grow">${esc(deck.name)}</h1>
-      ${s.due + s.new > 0 ? `<a class="btn primary" href="#/study/${esc(deck.id)}">学習する</a>` : ""}
+      ${S.studyCount(s, prefs) > 0 ? `<a class="btn primary" href="#/study/${esc(deck.id)}">学習する</a>` : ""}
     </header>
 
     <form class="panel" data-form="add-card">
@@ -162,13 +169,6 @@ function renderDeck(deck) {
     </footer>`;
 }
 
-function dueLabel(card) {
-  if (!card.srs.lastReviewed) return "新規";
-  if (card.srs.due <= Date.now()) return "今日";
-  const d = new Date(card.srs.due);
-  return `次回 ${d.getMonth() + 1}/${d.getDate()}`;
-}
-
 // ---------- 学習 ----------
 
 function renderStudy() {
@@ -191,7 +191,7 @@ function renderStudy() {
     app.innerHTML = `${header}
       <div class="study-card done">
         <p class="big">おつかれさまでした！</p>
-        <p>${session.studied}回 答えました。今日のこのデッキは完了です。</p>
+        <p>${session.studied}回 答えました。</p>
         <a class="btn primary" href="#/">デッキ一覧へ</a>
       </div>`;
     return;
@@ -199,12 +199,10 @@ function renderStudy() {
 
   const card = data.cards.find((c) => c.id === session.queue[0]);
   const buttons = session.revealed
-    ? `<div class="grades">${GRADES.map(
-        (g, i) => `
-          <button class="btn grade ${g}" data-action="grade" data-grade="${g}">
-            ${GRADE_LABELS[g]}<small>${formatInterval(nextInterval(card.srs, g))} ・ ${i + 1}</small>
-          </button>`,
-      ).join("")}</div>`
+    ? `<div class="grades">
+        <button class="btn grade learned" data-action="grade" data-learned="1">覚えた<small>1</small></button>
+        <button class="btn grade unlearned" data-action="grade" data-learned="">まだ<small>2</small></button>
+      </div>`
     : `<button class="btn primary wide" data-action="reveal">答えを見る <small>（スペース）</small></button>`;
 
   app.innerHTML = `${header}
@@ -215,12 +213,11 @@ function renderStudy() {
     ${buttons}`;
 }
 
-function grade(g) {
+function grade(learned) {
   const id = session.queue.shift();
-  const card = data.cards.find((c) => c.id === id);
-  card.srs = review(card.srs, g);
+  S.setLearned(data, id, learned);
   persist();
-  if (g === "again") session.queue.push(id); // このセッションの最後にもう一度
+  if (!learned) session.queue.push(id); // このセッションの最後にもう一度
   session.studied++;
   session.revealed = false;
   renderStudy();
@@ -265,7 +262,11 @@ app.addEventListener("click", (e) => {
       session.revealed = true;
       return renderStudy();
     case "grade":
-      return grade(el.dataset.grade);
+      return grade(el.dataset.learned === "1");
+    case "unlearn":
+      S.setLearned(data, id, false);
+      persist();
+      return route();
     case "edit-card":
       editingId = id;
       return route();
@@ -303,6 +304,11 @@ app.addEventListener("click", (e) => {
 });
 
 app.addEventListener("change", (e) => {
+  if (e.target.dataset.action === "pref") {
+    prefs = { ...prefs, [e.target.name]: e.target.value };
+    S.savePrefs(prefs);
+    return route();
+  }
   if (e.target.dataset.action === "import" && e.target.files[0]) {
     importData(e.target.files[0]);
     e.target.value = "";
@@ -357,25 +363,26 @@ app.addEventListener("keydown", (e) => {
   }
 });
 
-// 学習中のキーボード操作: スペース/Enter で答えを表示、1〜4 で評価
+// 学習中のキーボード操作: スペース/Enter で答えを表示、1 = 覚えた、2 = まだ
 document.addEventListener("keydown", (e) => {
   if (!session?.queue.length || e.target.closest?.("input, textarea")) return;
   if (!session.revealed && (e.key === " " || e.key === "Enter")) {
     e.preventDefault();
     session.revealed = true;
     renderStudy();
-  } else if (session.revealed && ["1", "2", "3", "4"].includes(e.key)) {
+  } else if (session.revealed && (e.key === "1" || e.key === "2")) {
     e.preventDefault();
-    grade(GRADES[Number(e.key) - 1]);
+    grade(e.key === "1");
   }
 });
 
 // 別タブで変更されたら読み直す
 window.addEventListener("storage", (e) => {
-  if (e.key === S.STORAGE_KEY && !session) {
-    data = S.load();
-    route();
-  }
+  if (session) return;
+  if (e.key === S.STORAGE_KEY) data = S.load();
+  else if (e.key === S.PREFS_KEY) prefs = S.loadPrefs();
+  else return;
+  route();
 });
 
 window.addEventListener("hashchange", () => {

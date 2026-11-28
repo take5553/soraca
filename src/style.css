@@ -7,8 +7,8 @@
   --primary: #2563eb;
   --primary-fg: #ffffff;
   --danger: #dc2626;
-  --due: #16a34a;
-  --new: #2563eb;
+  --learned: #16a34a;
+  --unlearned: #2563eb;
   --radius: 10px;
   color-scheme: light dark;
 }
@@ -21,8 +21,8 @@
     --border: #353a41;
     --primary: #3b82f6;
     --danger: #f87171;
-    --due: #4ade80;
-    --new: #60a5fa;
+    --learned: #4ade80;
+    --unlearned: #60a5fa;
   }
 }
 * {
@@ -84,6 +84,7 @@ footer {
 }
 
 input,
+select,
 textarea {
   font: inherit;
   color: inherit;
@@ -97,6 +98,9 @@ input {
   flex: 1;
   width: auto;
   min-width: 0;
+}
+.prefs select {
+  width: auto;
 }
 textarea {
   resize: vertical;
@@ -196,12 +200,12 @@ details form {
   gap: 8px;
   font-variant-numeric: tabular-nums;
 }
-.due {
-  color: var(--due);
+.learned {
+  color: var(--learned);
   font-weight: 600;
 }
-.new {
-  color: var(--new);
+.unlearned {
+  color: var(--unlearned);
   font-weight: 600;
 }
 
@@ -268,7 +272,7 @@ details form {
 
 .grades {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
 .grade {
@@ -279,9 +283,9 @@ details form {
   color: var(--muted);
   font-size: 0.75rem;
 }
-.grade.again {
-  border-color: var(--danger);
+.grade.learned {
+  border-color: var(--learned);
 }
-.grade.good {
-  border-color: var(--due);
+.grade.unlearned {
+  border-color: var(--danger);
 }

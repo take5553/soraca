@@ -1,12 +1,12 @@
 // データ（デッキ・カード）の操作と保存。
 // 操作関数は data オブジェクトを直接書き換える。保存は save() を明示的に呼ぶ。
 
-import { isDue, isNew, newSrs } from "./srs.js";
-
 export const STORAGE_KEY = "anki3:v1";
+export const PREFS_KEY = "anki3:prefs";
+export const DEFAULT_PREFS = { scope: "unlearned", order: "added" };
 
 export function emptyData() {
-  return { version: 1, decks: [], cards: [] };
+  return { version: 2, decks: [], cards: [] };
 }
 
 // crypto.randomUUID は http://<LAN の IP> では使えないので自前で作る
@@ -29,7 +29,24 @@ export function save(data, storage = globalThis.localStorage) {
   storage.setItem(STORAGE_KEY, JSON.stringify(data));
 }
 
-// インポートしたデータ等の形をチェックし、足りない値を補う
+// 出題設定（全デッキ共通・バックアップには含めない）
+export function loadPrefs(storage = globalThis.localStorage) {
+  let p = {};
+  try {
+    p = JSON.parse(storage.getItem(PREFS_KEY)) ?? {};
+  } catch {}
+  return {
+    scope: p.scope === "all" ? "all" : DEFAULT_PREFS.scope,
+    order: p.order === "shuffle" ? "shuffle" : DEFAULT_PREFS.order,
+  };
+}
+
+export function savePrefs(prefs, storage = globalThis.localStorage) {
+  storage.setItem(PREFS_KEY, JSON.stringify(prefs));
+}
+
+// インポートしたデータ等の形をチェックし、足りない値を補う。
+// version 1（SRS 時代）の srs 項目は捨て、learned = false として扱う
 export function validate(obj) {
   if (!obj || !Array.isArray(obj.decks) || !Array.isArray(obj.cards)) {
     throw new Error("暗記カードのバックアップ形式ではありません");
@@ -54,10 +71,10 @@ export function validate(obj) {
         front: c.front,
         back: c.back,
         createdAt: c.createdAt ?? Date.now(),
-        srs: { ...newSrs(), ...(c.srs ?? {}) },
+        learned: c.learned === true,
       };
     });
-  return { version: 1, decks, cards };
+  return { version: 2, decks, cards };
 }
 
 export function getDeck(data, id) {
@@ -91,7 +108,7 @@ export function addCard(data, deckId, front, back) {
     front: front.trim(),
     back: back.trim(),
     createdAt: Date.now(),
-    srs: newSrs(),
+    learned: false,
   };
   data.cards.push(card);
   return card;
@@ -103,6 +120,11 @@ export function updateCard(data, id, front, back) {
     card.front = front.trim();
     card.back = back.trim();
   }
+}
+
+export function setLearned(data, id, learned) {
+  const card = data.cards.find((c) => c.id === id);
+  if (card) card.learned = learned;
 }
 
 export function deleteCard(data, id) {
@@ -124,25 +146,28 @@ export function parseBulk(text) {
   return result;
 }
 
-export function deckStats(data, deckId, now = Date.now()) {
+export function deckStats(data, deckId) {
   const cards = deckCards(data, deckId);
-  let due = 0;
-  let fresh = 0;
-  for (const c of cards) {
-    if (isNew(c.srs)) fresh++;
-    else if (isDue(c.srs, now)) due++;
-  }
-  return { total: cards.length, due, new: fresh };
+  const learned = cards.filter((c) => c.learned).length;
+  return { total: cards.length, learned, unlearned: cards.length - learned };
 }
 
-// 学習する順: 期限切れの復習カード（古い順）→ 新規カード（追加順）
-export function studyQueue(data, deckId, now = Date.now()) {
-  const cards = deckCards(data, deckId).filter((c) => isDue(c.srs, now));
-  const reviews = cards
-    .filter((c) => !isNew(c.srs))
-    .sort((a, b) => a.srs.due - b.srs.due);
-  const fresh = cards
-    .filter((c) => isNew(c.srs))
-    .sort((a, b) => a.createdAt - b.createdAt);
-  return [...reviews, ...fresh].map((c) => c.id);
+// 出題設定で学習できる枚数
+export function studyCount(stats, prefs) {
+  return prefs.scope === "all" ? stats.total : stats.unlearned;
+}
+
+// 出題する順のカード ID。追加順（古い順）か、シャッフル
+export function studyQueue(data, deckId, prefs, random = Math.random) {
+  const ids = deckCards(data, deckId)
+    .filter((c) => prefs.scope === "all" || !c.learned)
+    .sort((a, b) => a.createdAt - b.createdAt)
+    .map((c) => c.id);
+  if (prefs.order === "shuffle") {
+    for (let i = ids.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+    }
+  }
+  return ids;
 }
