@@ -21,6 +21,16 @@ const types = {
 // 公開するのは index.html と src/ だけ
 const allowed = (p) => p === "/index.html" || p.startsWith("/src/");
 
+// DNS リバインディング対策: Host が localhost か IP アドレスのときだけ API を受け付ける
+const hostOk = (h = "") => {
+  const name = h.replace(/:\d+$/, "");
+  return (
+    name === "localhost" ||
+    /^\d{1,3}(\.\d{1,3}){3}$/.test(name) ||
+    name.startsWith("[")
+  );
+};
+
 // GET で全データを返し、PUT で全データを置き換える。
 // PUT は Content-Type: application/json に限る（他サイトからの書き込みはプリフライトで止まる）
 async function api(req, res) {
@@ -31,6 +41,7 @@ async function api(req, res) {
     });
     res.end(JSON.stringify(obj));
   };
+  if (!hostOk(req.headers.host)) return send(403, { error: "Forbidden" });
   if (req.method === "GET") return send(200, db.load());
   if (
     req.method !== "PUT" ||

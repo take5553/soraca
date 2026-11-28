@@ -5,7 +5,7 @@
 ## 保存先
 
 - サーバー（`scripts/serve.mjs`）の SQLite ファイル `data/anki3.db`（環境変数 `DB_PATH` で変更可）に保存する（[ADR 0004](../adr/0004-server-side-sqlite.md)）。実装は `scripts/db.mjs`。
-- API は `/api/data` の 1 つだけ。
+- API は `/api/data` の 1 つだけ。Host が `localhost` か IP アドレスでなければ 403（DNS リバインディング対策）。
   - `GET` — 全データを下の「形式」の JSON で返す。
   - `PUT`（`Content-Type: application/json`）— 全データを置き換える。`validate` を通し、エラーなら 400 `{ "error": "…" }` を返して DB は変えない。
 - テーブル `decks(pos, id, name, created_at)` / `cards(pos, id, deck_id, front, back, created_at, learned)`。`pos` は配列の順番、`learned` は 0/1。
