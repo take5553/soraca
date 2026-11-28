@@ -270,22 +270,11 @@ details form {
   font-weight: 600;
 }
 
-.grades {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
+.study-card.clickable {
+  cursor: pointer;
+  user-select: none;
 }
-.grade {
-  flex-direction: column;
-  padding: 12px 4px;
-}
-.grade small {
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-.grade.learned {
-  border-color: var(--learned);
-}
-.grade.unlearned {
-  border-color: var(--danger);
+.hint {
+  text-align: center;
+  margin: 20px 0 0;
 }
