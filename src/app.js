@@ -8,7 +8,14 @@ import * as S from "./store.js";
 const app = document.getElementById("app");
 const dialog = document.getElementById("card-dialog");
 const studyDialog = document.getElementById("study-dialog");
-let data = S.load();
+let data;
+try {
+  data = await S.load();
+} catch (e) {
+  // 読めないまま空データで始めると、保存でサーバーのデータを消してしまうので止める
+  app.textContent = `データを読み込めませんでした（make run でサーバーを起動してから開き直してください）: ${e.message}`;
+  throw e;
+}
 let prefs = S.loadPrefs();
 let keepAdding = false; // 「連続作成」のチェック（開いている間だけ覚える）
 let session = null; // { deckId, ids: [cardId], i: 今のカード, revealed: 裏を表示中 }
@@ -472,13 +479,23 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// 別タブで変更されたら読み直す
+// 画面に戻ってきたら（別タブ・別端末での変更を拾うため）サーバーから読み直す。学習中・編集中は読み直さない
+const busy = () => session || dialog.open || studyDialog.open;
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden || busy()) return;
+  try {
+    const next = await S.load();
+    if (busy()) return;
+    data = next;
+    route();
+  } catch (e) {
+    console.error("データの読み直しに失敗しました", e);
+  }
+});
+
+// 出題設定が別タブで変更されたら読み直す
 window.addEventListener("storage", (e) => {
-  if (session) return;
-  if (e.key === S.STORAGE_KEY) data = S.load();
-  else if (e.key === S.PREFS_KEY) prefs = S.loadPrefs();
-  else return;
-  route();
+  if (e.key === S.PREFS_KEY) prefs = S.loadPrefs();
 });
 
 window.addEventListener("hashchange", () => {

@@ -1,14 +1,19 @@
 # データ保存・バックアップ
 
-**互換性を壊さないこと。** 既存の localStorage とバックアップ JSON は、今後のバージョンでも読めなければならない。変更したら `test/store.test.js` を足す。
+**互換性を壊さないこと。** 既存の DB とバックアップ JSON は、今後のバージョンでも読めなければならない。変更したら `test/store.test.js` / `test/db.test.js` を足す。
 
 ## 保存先
 
-- localStorage のキー `anki3:v1` に JSON で保存する（そのブラウザの中だけ）。
-- 変更のたびにすぐ保存する。
-- 読み込みに失敗したら（壊れた JSON など）コンソールにエラーを出し、空データで始める。
-- 別タブで変更されたら読み直して再描画する。ただし学習中は読み直さない。
-- 出題設定（[study.md](study.md)）は別キー `anki3:prefs` に `{ "scope": "unlearned" | "all", "order": "added" | "shuffle" }` で保存する。バックアップには含めない。読めない・値が不正なら初期値を使う。
+- サーバー（`scripts/serve.mjs`）の SQLite ファイル `data/anki3.db`（環境変数 `DB_PATH` で変更可）に保存する（[ADR 0004](../adr/0004-server-side-sqlite.md)）。実装は `scripts/db.mjs`。
+- API は `/api/data` の 1 つだけ。
+  - `GET` — 全データを下の「形式」の JSON で返す。
+  - `PUT`（`Content-Type: application/json`）— 全データを置き換える。`validate` を通し、エラーなら 400 `{ "error": "…" }` を返して DB は変えない。
+- テーブル `decks(pos, id, name, created_at)` / `cards(pos, id, deck_id, front, back, created_at, learned)`。`pos` は配列の順番、`learned` は 0/1。
+- ブラウザは起動時に全データを読み、変更のたびにすぐ全データを送る。送信は順番どおりに 1 件ずつ行う。
+- 起動時に読み込めなければ（サーバー停止など）画面にエラーを出して止まる（空データで上書きしないため）。保存に失敗したらアラートを出す。
+- タブが再び表示されたら（`visibilitychange`）読み直して再描画する（別タブ・別端末の変更を拾う）。ただし学習中・モーダル表示中は読み直さない。
+- 旧版の localStorage（キー `anki3:v1`）のデータは読まない。
+- 出題設定（[study.md](study.md)）は端末ごとの設定として localStorage のキー `anki3:prefs` に `{ "scope": "unlearned" | "all", "order": "added" | "shuffle" }` で保存する。バックアップには含めない。読めない・値が不正なら初期値を使う。
 
 ## 形式
 
@@ -23,12 +28,12 @@
 ```
 
 - `createdAt` はミリ秒時刻。`learned` は暗記済みかどうか（自己判断）。
-- version 1（SRS 時代）の `srs` 項目は読み込み時に捨て、`learned = false` として扱う（[ADR 0003](../adr/0003-drop-srs.md)）。localStorage のキーは `anki3:v1` のまま。
+- version 1（SRS 時代）の `srs` 項目は読み込み時に捨て、`learned = false` として扱う（[ADR 0003](../adr/0003-drop-srs.md)）。
 - ID は「現在時刻の 36 進 + 乱数」。`crypto.randomUUID` は LAN の IP（非 HTTPS）では使えないため使わない。
 
 ## 読み込み時の検証 `validate`
 
-localStorage からの読み込みと、バックアップからの復元の両方で通す。
+サーバーからの読み込み、サーバーでの保存、バックアップからの復元のすべてで通す。
 
 - `decks` と `cards` が配列でなければエラー。
 - デッキは `id`・`name` が文字列でなければエラー。
