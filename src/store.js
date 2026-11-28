@@ -1,7 +1,7 @@
 // データ（デッキ・カード）の操作と保存。
 // 操作関数は data オブジェクトを直接書き換える。保存は save() を明示的に呼ぶ。
 
-export const STORAGE_KEY = "anki3:v1";
+export const API_URL = "/api/data";
 export const PREFS_KEY = "anki3:prefs";
 export const DEFAULT_PREFS = { scope: "unlearned", order: "added" };
 
@@ -14,19 +14,34 @@ export function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 }
 
-export function load(storage = globalThis.localStorage) {
-  const raw = storage.getItem(STORAGE_KEY);
-  if (!raw) return emptyData();
-  try {
-    return validate(JSON.parse(raw));
-  } catch (e) {
-    console.error("保存データの読み込みに失敗しました", e);
-    return emptyData();
-  }
+// サーバー（SQLite）との読み書き。保存は順番どおりに送るため 1 本の Promise につなぐ
+let saving = Promise.resolve();
+
+export async function load() {
+  await saving; // 送信中の保存を追い越さない
+  const res = await fetch(API_URL, { cache: "no-store" });
+  if (!res.ok) throw new Error(`サーバーエラー ${res.status}`);
+  return validate(await res.json());
 }
 
-export function save(data, storage = globalThis.localStorage) {
-  storage.setItem(STORAGE_KEY, JSON.stringify(data));
+export function save(data) {
+  const body = JSON.stringify(data);
+  saving = saving
+    .then(async () => {
+      const res = await fetch(API_URL, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body,
+      });
+      if (!res.ok) throw new Error((await res.json()).error ?? res.status);
+    })
+    .catch((e) => {
+      console.error("保存に失敗しました", e);
+      alert(
+        `保存に失敗しました（サーバーが起動しているか確認してください）: ${e.message}`,
+      );
+    });
+  return saving;
 }
 
 // 出題設定（全デッキ共通・バックアップには含めない）

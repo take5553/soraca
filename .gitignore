@@ -6,3 +6,4 @@ node_modules/
 tmp-scripts/
 anki3-backup-*.json
 .claude/settings.local.json
+data/
