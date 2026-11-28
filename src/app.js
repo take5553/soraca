@@ -3,20 +3,15 @@
 //   #/deck/<id>   カード管理
 //   #/study/<id>  学習
 
-import { formatInterval, GRADES, nextInterval, review } from "./srs.js";
 import * as S from "./store.js";
 
 const app = document.getElementById("app");
+const dialog = document.getElementById("card-dialog");
+const studyDialog = document.getElementById("study-dialog");
 let data = S.load();
-let editingId = null; // カード管理画面で編集中のカード
-let session = null; // { deckId, queue: [cardId], revealed, studied }
-
-const GRADE_LABELS = {
-  again: "もう一度",
-  hard: "難しい",
-  good: "普通",
-  easy: "簡単",
-};
+let prefs = S.loadPrefs();
+let keepAdding = false; // 「連続作成」のチェック（開いている間だけ覚える）
+let session = null; // { deckId, ids: [cardId], i: 今のカード, revealed: 裏を表示中 }
 
 const persist = () => S.save(data);
 
@@ -37,13 +32,14 @@ function parseRoute() {
 function route() {
   const { page, id } = parseRoute();
   const deck = id && S.getDeck(data, id);
+  session = null;
   if (page === "deck" && deck) return renderDeck(deck);
   if (page === "study" && deck) {
     session = {
       deckId: id,
-      queue: S.studyQueue(data, id),
+      ids: S.studyQueue(data, id, prefs),
+      i: 0,
       revealed: false,
-      studied: 0,
     };
     return renderStudy();
   }
@@ -58,20 +54,18 @@ function renderHome() {
   const decks = data.decks
     .map((d) => {
       const s = S.deckStats(data, d.id);
-      const todo = s.due + s.new;
       return `
       <li class="deck">
         <a class="deck-name" href="#/deck/${esc(d.id)}">${esc(d.name)}</a>
         <span class="counts">
-          <span class="due" title="復習">${s.due}</span>
-          <span class="new" title="新規">${s.new}</span>
+          <span class="unlearned" title="未暗記">${s.unlearned}</span>
+          <span class="learned" title="暗記済み">${s.learned}</span>
           <span class="muted">/ ${s.total}枚</span>
         </span>
-        ${
-          todo > 0
-            ? `<a class="btn primary" href="#/study/${esc(d.id)}">学習</a>`
-            : `<span class="btn disabled">完了</span>`
-        }
+        ${menu(
+          menuItem("rename-deck", d.id, "名前を変更") +
+            menuItem("delete-deck", d.id, "削除", true),
+        )}
       </li>`;
     })
     .join("");
@@ -80,7 +74,7 @@ function renderHome() {
     <header><h1>暗記カード</h1></header>
     ${
       data.decks.length
-        ? `<p class="legend"><span class="due">■</span> 復習 <span class="new">■</span> 新規</p>
+        ? `<p class="legend"><span class="unlearned">■</span> 未暗記 <span class="learned">■</span> 暗記済み</p>
            <ul class="decks">${decks}</ul>`
         : `<p class="empty">まだデッキがありません。下からデッキを作りましょう。</p>`
     }
@@ -103,127 +97,250 @@ function renderDeck(deck) {
     (a, b) => b.createdAt - a.createdAt,
   );
   const rows = cards
-    .map((c) =>
-      c.id === editingId
-        ? `<li class="card-row editing">
-            <form data-form="edit-card" data-id="${esc(c.id)}">
-              <textarea name="front" required rows="2">${esc(c.front)}</textarea>
-              <textarea name="back" required rows="2">${esc(c.back)}</textarea>
-              <div class="row">
-                <button class="btn primary">保存</button>
-                <button type="button" class="btn" data-action="cancel-edit">キャンセル</button>
-              </div>
-            </form>
-          </li>`
-        : `<li class="card-row">
-            <div class="cell front">${esc(c.front)}</div>
-            <div class="cell back">${esc(c.back)}</div>
-            <div class="cell meta muted">${dueLabel(c)}</div>
-            <div class="cell actions">
-              <button class="btn small" data-action="edit-card" data-id="${esc(c.id)}">編集</button>
-              <button class="btn small danger" data-action="delete-card" data-id="${esc(c.id)}">削除</button>
+    .map(
+      (c) => `<li class="card-row">
+            <div class="card-text">
+              <div class="line">${esc(firstLine(c.front))}</div>
+              <div class="line muted">${esc(firstLine(c.back))}</div>
             </div>
+            <span class="badge ${c.learned ? "learned" : "unlearned"}">${c.learned ? "暗記済み" : "未暗記"}</span>
+            ${menu(
+              menuItem(
+                c.learned ? "unset-learned" : "set-learned",
+                c.id,
+                c.learned ? "暗記済みを解除" : "暗記済みにする",
+              ) +
+                menuItem("edit-card", c.id, "編集") +
+                menuItem("delete-card", c.id, "削除", true),
+            )}
           </li>`,
     )
     .join("");
 
   const s = S.deckStats(data, deck.id);
   app.innerHTML = `
-    <header class="row">
+    <header class="bar">
       <a class="btn" href="#/">← 戻る</a>
-      <h1 class="grow">${esc(deck.name)}</h1>
-      ${s.due + s.new > 0 ? `<a class="btn primary" href="#/study/${esc(deck.id)}">学習する</a>` : ""}
+      <h1>${esc(deck.name)}</h1>
+      ${s.total > 0 ? `<button class="btn primary" data-action="open-study">学習する</button>` : "<span></span>"}
     </header>
 
-    <form class="panel" data-form="add-card">
-      <label>表（問題）<textarea name="front" required rows="2" autofocus></textarea></label>
-      <label>裏（答え）<textarea name="back" required rows="2"></textarea></label>
-      <div class="row">
-        <button class="btn primary">カードを追加</button>
-        <span class="muted small">Ctrl/⌘ + Enter でも追加できます</span>
-      </div>
-    </form>
-
-    <details class="panel">
-      <summary>まとめて追加</summary>
-      <form data-form="bulk-add">
-        <p class="muted small">1行に1枚。「表<b>タブ</b>裏」または「表<b>,</b>裏」の形式です。Excel やスプレッドシートの2列をそのまま貼り付けられます。</p>
-        <textarea name="text" rows="6" placeholder="apple,りんご&#10;dog,犬"></textarea>
-        <button class="btn primary">まとめて追加</button>
-      </form>
-    </details>
-
-    <h2>カード一覧 <span class="muted">（${cards.length}枚）</span></h2>
-    ${cards.length ? `<ul class="cards">${rows}</ul>` : `<p class="empty">カードがまだありません。</p>`}
-
-    <footer class="row">
-      <button class="btn" data-action="rename-deck" data-id="${esc(deck.id)}">デッキ名を変更</button>
-      <button class="btn danger" data-action="delete-deck" data-id="${esc(deck.id)}">デッキを削除</button>
-    </footer>`;
+    <div class="row">
+      <h2 class="grow">カード一覧 <span class="muted">（${cards.length}枚）</span></h2>
+      <button class="btn" data-action="add-card">＋ カードを追加</button>
+    </div>
+    ${cards.length ? `<ul class="cards">${rows}</ul>` : `<p class="empty">カードがまだありません。</p>`}`;
 }
 
-function dueLabel(card) {
-  if (!card.srs.lastReviewed) return "新規";
-  if (card.srs.due <= Date.now()) return "今日";
-  const d = new Date(card.srs.due);
-  return `次回 ${d.getMonth() + 1}/${d.getDate()}`;
+const firstLine = (s) => s.split("\n")[0];
+
+// ドロップダウンメニュー（右端の ⌄ ボタン）
+const menu = (items) => `
+  <details class="menu">
+    <summary class="menu-btn" title="メニュー" aria-label="メニュー">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </summary>
+    <div class="menu-list">${items}</div>
+  </details>`;
+
+const menuItem = (action, id, label, danger = false) =>
+  `<button type="button" class="menu-item${danger ? " danger" : ""}" data-action="${action}" data-id="${esc(id)}">${label}</button>`;
+
+// メニューの外や項目をクリック・Esc で閉じる
+function closeMenus(except) {
+  for (const m of document.querySelectorAll("details.menu[open]")) {
+    if (m !== except) m.open = false;
+  }
 }
+document.addEventListener("click", (e) => {
+  if (e.target.closest?.(".menu-item")) return closeMenus();
+  closeMenus(e.target.closest?.(".menu"));
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeMenus();
+});
 
 // ---------- 学習 ----------
 
 function renderStudy() {
   const deck = S.getDeck(data, session.deckId);
-  // 学習中にカードが消された場合に備えて、存在しない ID は飛ばす
-  while (
-    session.queue.length &&
-    !data.cards.some((c) => c.id === session.queue[0])
-  ) {
-    session.queue.shift();
-  }
-  const header = `
-    <header class="row">
-      <a class="btn" href="#/deck/${esc(deck.id)}">← ${esc(deck.name)}</a>
-      <span class="grow"></span>
-      <span class="muted">残り ${session.queue.length}枚</span>
-    </header>`;
-
-  if (!session.queue.length) {
-    app.innerHTML = `${header}
-      <div class="study-card done">
-        <p class="big">おつかれさまでした！</p>
-        <p>${session.studied}回 答えました。今日のこのデッキは完了です。</p>
-        <a class="btn primary" href="#/">デッキ一覧へ</a>
-      </div>`;
+  // 学習中にカードが消された場合に備えて、存在しない ID は除く
+  session.ids = session.ids.filter((id) => data.cards.some((c) => c.id === id));
+  session.i = Math.min(session.i, session.ids.length);
+  if (!session.ids.length) {
+    location.hash = `#/deck/${encodeURIComponent(deck.id)}`;
     return;
   }
 
-  const card = data.cards.find((c) => c.id === session.queue[0]);
-  const buttons = session.revealed
-    ? `<div class="grades">${GRADES.map(
-        (g, i) => `
-          <button class="btn grade ${g}" data-action="grade" data-grade="${g}">
-            ${GRADE_LABELS[g]}<small>${formatInterval(nextInterval(card.srs, g))} ・ ${i + 1}</small>
-          </button>`,
-      ).join("")}</div>`
-    : `<button class="btn primary wide" data-action="reveal">答えを見る <small>（スペース）</small></button>`;
-
-  app.innerHTML = `${header}
-    <div class="study-card">
-      <div class="face front">${esc(card.front)}</div>
-      ${session.revealed ? `<hr><div class="face back">${esc(card.back)}</div>` : ""}
-    </div>
-    ${buttons}`;
+  const { ids, i, revealed } = session;
+  // i === ids.length は全部見終えたあとの「終了！」
+  const done = i >= ids.length;
+  const card = done ? null : data.cards.find((c) => c.id === ids[i]);
+  const verb = done ? "終了" : revealed ? "次へ" : "答えを表示";
+  // 進み具合は表・裏の 1 面ごと（全部で 2N 面、「終了！」で 100%）
+  const pct = Math.round(
+    ((2 * Math.min(i, ids.length) + (revealed && !done ? 1 : 0)) /
+      (2 * ids.length)) *
+      100,
+  );
+  app.innerHTML = `
+    <div class="study">
+      <header class="study-bar">
+        <a class="back" href="#/deck/${esc(deck.id)}" aria-label="中断してデッキに戻る">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          <span class="wide-only">中断してデッキに戻る</span>
+        </a>
+        <span class="title">${esc(deck.name)}</span>
+        <span class="pos">${Math.min(i + 1, ids.length)} / ${ids.length}</span>
+      </header>
+      <div class="progress">
+        <div class="progress-bar"><span style="width: ${pct}%"></span></div>
+        <span class="pct">${pct}%</span>
+      </div>
+      <p class="hint">
+        <span class="wide-only">クリックで${verb} <kbd>Space</kbd></span>
+        <span class="narrow-only">タップで${verb}</span>
+      </p>
+      <div class="face" data-action="flip">${done ? "終了！" : esc(revealed ? card.back : card.front)}${done ? "" : `<button class="edit-btn" data-action="edit-card" data-id="${esc(card.id)}" title="カードを編集" aria-label="カードを編集"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg></button>`}</div>
+      <div class="study-actions">
+        <button class="pill" data-action="step-back"${i === 0 && !revealed ? " disabled" : ""}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+          戻る <kbd class="wide-only">←</kbd>
+        </button>
+        <button class="pill learn${card?.learned ? " on" : ""}" data-action="learned" aria-pressed="${!!card?.learned}"${done ? " disabled" : ""}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          暗記済み <kbd class="wide-only">Enter</kbd>
+        </button>
+      </div>
+    </div>`;
 }
 
-function grade(g) {
-  const id = session.queue.shift();
-  const card = data.cards.find((c) => c.id === id);
-  card.srs = review(card.srs, g);
-  persist();
-  if (g === "again") session.queue.push(id); // このセッションの最後にもう一度
-  session.studied++;
-  session.revealed = false;
+// 表 → 裏 → 次の表 → 裏 … → 「終了！」と進む（状態は変えない）。「終了！」で進むとデッキ詳細へ
+function forward() {
+  if (session.i >= session.ids.length) {
+    location.hash = `#/deck/${encodeURIComponent(session.deckId)}`;
+    return;
+  }
+  if (session.revealed) {
+    session.i++;
+    session.revealed = false;
+  } else {
+    session.revealed = true;
+  }
   renderStudy();
+}
+
+// 進んだ道を逆にたどる: 「終了！」→ 最後のカードの裏 → 表 → 前のカードの裏 → 表 …
+function backward() {
+  if (session.i >= session.ids.length) {
+    session.i = session.ids.length - 1;
+    session.revealed = true;
+  } else if (session.revealed) {
+    session.revealed = false;
+  } else if (session.i > 0) {
+    session.i--;
+    session.revealed = true;
+  } else {
+    return;
+  }
+  renderStudy();
+}
+
+// 暗記済みを切り替える（カードはそのまま）
+function toggleLearned() {
+  const card = data.cards.find((c) => c.id === session.ids[session.i]);
+  if (!card) return; // 「終了！」の画面
+  S.setLearned(data, card.id, !card.learned);
+  persist();
+  renderStudy();
+}
+
+// ---------- カードの追加・編集（モーダル） ----------
+
+// card を渡すと編集、なければ追加
+function openCardDialog(card) {
+  const form = dialog.querySelector("form");
+  form.reset();
+  form.front.value = card?.front ?? "";
+  form.back.value = card?.back ?? "";
+  form.keep.checked = keepAdding;
+  dialog.dataset.id = card?.id ?? "";
+  dialog.dataset.added = "0";
+  dialog.querySelector("[data-title]").textContent = card
+    ? "カードを編集"
+    : "カードを追加";
+  dialog.querySelector("[data-submit]").textContent = card ? "保存" : "追加";
+  dialog.querySelector(".keep").hidden = !!card;
+  dialog.querySelector("[data-status]").textContent = "";
+  dialog.showModal();
+  form.front.focus();
+}
+
+function submitCardDialog(form) {
+  const front = form.front.value;
+  const back = form.back.value;
+  if (!front.trim() || !back.trim()) return;
+  const { id } = dialog.dataset;
+  if (id) {
+    S.updateCard(data, id, front, back);
+  } else {
+    S.addCard(data, parseRoute().id, front, back);
+    keepAdding = form.keep.checked;
+  }
+  persist();
+  // 学習中は作り直さずに今のカードを描き直す
+  if (session) renderStudy();
+  else route();
+  if (id || !keepAdding) return dialog.close();
+  // 連続作成: 閉じずに入力欄を空にする
+  const n = Number(dialog.dataset.added) + 1;
+  dialog.dataset.added = String(n);
+  dialog.querySelector("[data-status]").textContent = `${n}枚 追加しました`;
+  form.front.value = "";
+  form.back.value = "";
+  form.front.focus();
+}
+
+dialog.addEventListener("submit", (e) => {
+  e.preventDefault();
+  submitCardDialog(e.target);
+});
+
+// ---------- 学習の設定（モーダル） ----------
+
+function openStudyDialog() {
+  const form = studyDialog.querySelector("form");
+  form.scope.value = prefs.scope;
+  form.order.value = prefs.order;
+  updateStudyCount();
+  studyDialog.showModal();
+}
+
+function updateStudyCount() {
+  const form = studyDialog.querySelector("form");
+  const n = S.studyCount(S.deckStats(data, parseRoute().id), {
+    scope: form.scope.value,
+  });
+  studyDialog.querySelector("[data-count]").textContent = n
+    ? `${n}枚 出題します`
+    : "出題するカードがありません";
+  studyDialog.querySelector("[data-submit]").disabled = !n;
+}
+
+studyDialog.addEventListener("change", updateStudyCount);
+studyDialog.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const form = e.target;
+  prefs = { scope: form.scope.value, order: form.order.value };
+  S.savePrefs(prefs);
+  studyDialog.close();
+  location.hash = `#/study/${encodeURIComponent(parseRoute().id)}`;
+});
+
+for (const d of [dialog, studyDialog]) {
+  d.addEventListener("click", (e) => {
+    if (e.target.closest('[data-action="close-dialog"]')) d.close();
+  });
 }
 
 // ---------- バックアップ ----------
@@ -261,17 +378,23 @@ app.addEventListener("click", (e) => {
   switch (action) {
     case "export":
       return exportData();
-    case "reveal":
-      session.revealed = true;
-      return renderStudy();
-    case "grade":
-      return grade(el.dataset.grade);
+    case "flip":
+      return forward();
+    case "step-back":
+      return backward();
+    case "learned":
+      return toggleLearned();
+    case "set-learned":
+    case "unset-learned":
+      S.setLearned(data, id, action === "set-learned");
+      persist();
+      return route();
+    case "add-card":
+      return openCardDialog();
+    case "open-study":
+      return openStudyDialog();
     case "edit-card":
-      editingId = id;
-      return route();
-    case "cancel-edit":
-      editingId = null;
-      return route();
+      return openCardDialog(data.cards.find((c) => c.id === id));
     case "delete-card":
       if (confirm("このカードを削除しますか？")) {
         S.deleteCard(data, id);
@@ -295,7 +418,7 @@ app.addEventListener("click", (e) => {
       if (confirm(`デッキ「${deck.name}」と${n}枚のカードを削除しますか？`)) {
         S.deleteDeck(data, id);
         persist();
-        location.hash = "#/";
+        route();
       }
       return;
     }
@@ -313,7 +436,6 @@ app.addEventListener("submit", (e) => {
   e.preventDefault();
   const form = e.target;
   const f = Object.fromEntries(new FormData(form));
-  const { id } = parseRoute();
   switch (form.dataset.form) {
     case "add-deck": {
       if (!f.name.trim()) return;
@@ -322,64 +444,46 @@ app.addEventListener("submit", (e) => {
       location.hash = `#/deck/${deck.id}`;
       return;
     }
-    case "add-card":
-      if (!f.front.trim() || !f.back.trim()) return;
-      S.addCard(data, id, f.front, f.back);
-      persist();
-      route();
-      app.querySelector('[data-form="add-card"] textarea')?.focus();
-      return;
-    case "edit-card":
-      S.updateCard(data, form.dataset.id, f.front, f.back);
-      editingId = null;
-      persist();
-      route();
-      return;
-    case "bulk-add": {
-      const items = S.parseBulk(f.text);
-      if (!items.length) {
-        alert("追加できる行がありませんでした。形式を確認してください。");
-        return;
-      }
-      for (const it of items) S.addCard(data, id, it.front, it.back);
-      persist();
-      route();
-      return;
-    }
   }
 });
 
 // Ctrl/⌘ + Enter でフォーム送信
-app.addEventListener("keydown", (e) => {
+document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && e.target.form) {
     e.preventDefault();
     e.target.form.requestSubmit();
   }
 });
 
-// 学習中のキーボード操作: スペース/Enter で答えを表示、1〜4 で評価
+// 学習中のキーボード操作: スペース・→ = 進む、← = 戻る、Enter = 暗記済みの切り替え
 document.addEventListener("keydown", (e) => {
-  if (!session?.queue.length || e.target.closest?.("input, textarea")) return;
-  if (!session.revealed && (e.key === " " || e.key === "Enter")) {
+  if (location.hash.split("/")[1] !== "study" || !session || dialog.open)
+    return;
+  if (e.target.closest?.("input, textarea")) return;
+  if (e.key === " " || e.key === "ArrowRight") {
     e.preventDefault();
-    session.revealed = true;
-    renderStudy();
-  } else if (session.revealed && ["1", "2", "3", "4"].includes(e.key)) {
+    forward();
+  } else if (e.key === "ArrowLeft") {
     e.preventDefault();
-    grade(GRADES[Number(e.key) - 1]);
+    backward();
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    toggleLearned();
   }
 });
 
 // 別タブで変更されたら読み直す
 window.addEventListener("storage", (e) => {
-  if (e.key === S.STORAGE_KEY && !session) {
-    data = S.load();
-    route();
-  }
+  if (session) return;
+  if (e.key === S.STORAGE_KEY) data = S.load();
+  else if (e.key === S.PREFS_KEY) prefs = S.loadPrefs();
+  else return;
+  route();
 });
 
 window.addEventListener("hashchange", () => {
-  editingId = null;
+  dialog.close();
+  studyDialog.close();
   route();
 });
 route();
