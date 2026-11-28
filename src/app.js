@@ -167,16 +167,16 @@ function renderStudy() {
   // 学習中にカードが消された場合に備えて、存在しない ID は除く
   session.ids = session.ids.filter((id) => data.cards.some((c) => c.id === id));
   session.i = Math.min(session.i, session.ids.length);
-
-  // 一巡したらデッキ詳細へ戻る
-  if (session.i >= session.ids.length) {
+  if (!session.ids.length) {
     location.hash = `#/deck/${encodeURIComponent(deck.id)}`;
     return;
   }
 
   const { ids, i, revealed } = session;
-  const card = data.cards.find((c) => c.id === ids[i]);
-  const verb = revealed ? "次へ" : "答えを表示";
+  // i === ids.length は全部見終えたあとの「終了！」
+  const done = i >= ids.length;
+  const card = done ? null : data.cards.find((c) => c.id === ids[i]);
+  const verb = done ? "終了" : revealed ? "次へ" : "答えを表示";
   app.innerHTML = `
     <div class="study">
       <header class="study-bar">
@@ -185,20 +185,20 @@ function renderStudy() {
           <span class="wide-only">中断してデッキに戻る</span>
         </a>
         <span class="title">${esc(deck.name)}</span>
-        <span class="pos">${i + 1} / ${ids.length}</span>
+        <span class="pos">${Math.min(i + 1, ids.length)} / ${ids.length}</span>
       </header>
       <div class="progress"><span style="width: ${(i / ids.length) * 100}%"></span></div>
       <p class="hint">
         <span class="wide-only">クリックで${verb} <kbd>Space</kbd></span>
         <span class="narrow-only">タップで${verb}</span>
       </p>
-      <div class="face" data-action="flip">${esc(revealed ? card.back : card.front)}</div>
+      <div class="face" data-action="flip">${done ? "終了！" : esc(revealed ? card.back : card.front)}</div>
       <div class="study-actions">
         <button class="pill" data-action="step-back"${i === 0 && !revealed ? " disabled" : ""}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
           戻る <kbd class="wide-only">←</kbd>
         </button>
-        <button class="pill learn${card.learned ? " on" : ""}" data-action="learned" aria-pressed="${card.learned}">
+        <button class="pill learn${card?.learned ? " on" : ""}" data-action="learned" aria-pressed="${!!card?.learned}"${done ? " disabled" : ""}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
           暗記済み <kbd class="wide-only">Enter</kbd>
         </button>
@@ -206,8 +206,12 @@ function renderStudy() {
     </div>`;
 }
 
-// 表 → 裏 → 次の表 → 裏 … と進む（状態は変えない）。一巡したら終わり
+// 表 → 裏 → 次の表 → 裏 … → 「終了！」と進む（状態は変えない）。「終了！」で進むとデッキ詳細へ
 function forward() {
+  if (session.i >= session.ids.length) {
+    location.hash = `#/deck/${encodeURIComponent(session.deckId)}`;
+    return;
+  }
   if (session.revealed) {
     session.i++;
     session.revealed = false;
@@ -217,9 +221,12 @@ function forward() {
   renderStudy();
 }
 
-// 進んだ道を逆にたどる: 裏 → 表 → 前のカードの裏 → 表 …
+// 進んだ道を逆にたどる: 「終了！」→ 最後のカードの裏 → 表 → 前のカードの裏 → 表 …
 function backward() {
-  if (session.revealed) {
+  if (session.i >= session.ids.length) {
+    session.i = session.ids.length - 1;
+    session.revealed = true;
+  } else if (session.revealed) {
     session.revealed = false;
   } else if (session.i > 0) {
     session.i--;
@@ -233,6 +240,7 @@ function backward() {
 // 暗記済みを切り替える（カードはそのまま）
 function toggleLearned() {
   const card = data.cards.find((c) => c.id === session.ids[session.i]);
+  if (!card) return; // 「終了！」の画面
   S.setLearned(data, card.id, !card.learned);
   persist();
   renderStudy();

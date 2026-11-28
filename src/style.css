@@ -411,7 +411,7 @@ kbd {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   text-align: center;
-  font-size: clamp(1.3rem, 4vw, 2rem);
+  font-size: clamp(1.8rem, 5.5vw, 3rem);
   font-weight: 600;
   line-height: 1.3;
   cursor: pointer;
