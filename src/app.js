@@ -177,6 +177,12 @@ function renderStudy() {
   const done = i >= ids.length;
   const card = done ? null : data.cards.find((c) => c.id === ids[i]);
   const verb = done ? "終了" : revealed ? "次へ" : "答えを表示";
+  // 進み具合は表・裏の 1 面ごと（全部で 2N 面、「終了！」で 100%）
+  const pct = Math.round(
+    ((2 * Math.min(i, ids.length) + (revealed && !done ? 1 : 0)) /
+      (2 * ids.length)) *
+      100,
+  );
   app.innerHTML = `
     <div class="study">
       <header class="study-bar">
@@ -187,7 +193,10 @@ function renderStudy() {
         <span class="title">${esc(deck.name)}</span>
         <span class="pos">${Math.min(i + 1, ids.length)} / ${ids.length}</span>
       </header>
-      <div class="progress"><span style="width: ${(i / ids.length) * 100}%"></span></div>
+      <div class="progress">
+        <div class="bar"><span style="width: ${pct}%"></span></div>
+        <span class="pct">${pct}%</span>
+      </div>
       <p class="hint">
         <span class="wide-only">クリックで${verb} <kbd>Space</kbd></span>
         <span class="narrow-only">タップで${verb}</span>

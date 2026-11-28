@@ -377,17 +377,30 @@ dialog h2 {
   font-variant-numeric: tabular-nums;
 }
 .progress {
-  height: 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 12px auto 0;
-  width: min(100%, 600px);
+  width: min(100%, 640px);
+}
+.bar {
+  flex: 1;
+  height: 4px;
   border-radius: 2px;
   background: var(--border);
   overflow: hidden;
 }
-.progress span {
+.bar span {
   display: block;
   height: 100%;
   background: var(--primary);
+}
+.pct {
+  min-width: 3em;
+  text-align: right;
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 .hint {
   margin: 10px 0 0;
