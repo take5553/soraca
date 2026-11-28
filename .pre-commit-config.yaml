@@ -1,12 +1,13 @@
 repos:
-  - repo: https://github.com/gitleaks/gitleaks
-    rev: v8.28.0
-    hooks:
-      - id: gitleaks
   - repo: local
     hooks:
+      - id: gitleaks
+        name: gitleaks
+        entry: gitleaks git --pre-commit --staged --redact
+        language: system
+        pass_filenames: false
       - id: biome
         name: biome check
-        entry: npx biome check --no-errors-on-unmatched
+        entry: npx -y @biomejs/biome@2.6.9 check --no-errors-on-unmatched
         language: system
         types_or: [javascript, json, css]
