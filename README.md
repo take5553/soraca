@@ -5,7 +5,7 @@
 ## 使い方
 
 ```sh
-make setup   # 初回のみ（lint 用の Biome を入れる。アプリ自体は依存なし）
+make setup   # 初回のみ（pre-commit フックを入れる。アプリ自体は依存なし）
 make run     # → http://localhost:8000 を開く
 ```
 
