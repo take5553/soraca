@@ -61,6 +61,10 @@ function renderHome() {
           <span class="learned" title="暗記済み">${s.learned}</span>
           <span class="muted">/ ${s.total}枚</span>
         </span>
+        ${menu(
+          menuItem("rename-deck", d.id, "名前を変更") +
+            menuItem("delete-deck", d.id, "削除", true),
+        )}
       </li>`;
     })
     .join("");
@@ -94,37 +98,66 @@ function renderDeck(deck) {
   const rows = cards
     .map(
       (c) => `<li class="card-row">
-            <div class="cell front">${esc(c.front)}</div>
-            <div class="cell back">${esc(c.back)}</div>
-            <div class="cell meta ${c.learned ? "learned" : "unlearned"}">${c.learned ? "暗記済み" : "未暗記"}</div>
-            <div class="cell actions">
-              <button class="btn small" data-action="set-learned" data-id="${esc(c.id)}" data-learned="${c.learned ? "" : "1"}">${c.learned ? "暗記済みを解除" : "暗記済みにする"}</button>
-              <button class="btn small" data-action="edit-card" data-id="${esc(c.id)}">編集</button>
-              <button class="btn small danger" data-action="delete-card" data-id="${esc(c.id)}">削除</button>
+            <div class="card-text">
+              <div class="line">${esc(firstLine(c.front))}</div>
+              <div class="line muted">${esc(firstLine(c.back))}</div>
             </div>
+            <span class="badge ${c.learned ? "learned" : "unlearned"}">${c.learned ? "暗記済み" : "未暗記"}</span>
+            ${menu(
+              menuItem(
+                c.learned ? "unset-learned" : "set-learned",
+                c.id,
+                c.learned ? "暗記済みを解除" : "暗記済みにする",
+              ) +
+                menuItem("edit-card", c.id, "編集") +
+                menuItem("delete-card", c.id, "削除", true),
+            )}
           </li>`,
     )
     .join("");
 
   const s = S.deckStats(data, deck.id);
   app.innerHTML = `
-    <header class="row">
+    <header class="bar">
       <a class="btn" href="#/">← 戻る</a>
-      <h1 class="grow">${esc(deck.name)}</h1>
-      ${s.total > 0 ? `<button class="btn primary" data-action="open-study">学習する</button>` : ""}
+      <h1>${esc(deck.name)}</h1>
+      ${s.total > 0 ? `<button class="btn primary" data-action="open-study">学習する</button>` : "<span></span>"}
     </header>
 
     <div class="row">
       <h2 class="grow">カード一覧 <span class="muted">（${cards.length}枚）</span></h2>
       <button class="btn" data-action="add-card">＋ カードを追加</button>
     </div>
-    ${cards.length ? `<ul class="cards">${rows}</ul>` : `<p class="empty">カードがまだありません。</p>`}
-
-    <footer class="row">
-      <button class="btn" data-action="rename-deck" data-id="${esc(deck.id)}">デッキ名を変更</button>
-      <button class="btn danger" data-action="delete-deck" data-id="${esc(deck.id)}">デッキを削除</button>
-    </footer>`;
+    ${cards.length ? `<ul class="cards">${rows}</ul>` : `<p class="empty">カードがまだありません。</p>`}`;
 }
+
+const firstLine = (s) => s.split("\n")[0];
+
+// ドロップダウンメニュー（右端の ⌄ ボタン）
+const menu = (items) => `
+  <details class="menu">
+    <summary class="menu-btn" title="メニュー" aria-label="メニュー">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </summary>
+    <div class="menu-list">${items}</div>
+  </details>`;
+
+const menuItem = (action, id, label, danger = false) =>
+  `<button type="button" class="menu-item${danger ? " danger" : ""}" data-action="${action}" data-id="${esc(id)}">${label}</button>`;
+
+// メニューの外や項目をクリック・Esc で閉じる
+function closeMenus(except) {
+  for (const m of document.querySelectorAll("details.menu[open]")) {
+    if (m !== except) m.open = false;
+  }
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest?.(".menu-item")) return closeMenus();
+  closeMenus(e.target.closest?.(".menu"));
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeMenus();
+});
 
 // ---------- 学習 ----------
 
@@ -310,7 +343,8 @@ app.addEventListener("click", (e) => {
       location.hash = `#/deck/${encodeURIComponent(session.deckId)}`;
       return;
     case "set-learned":
-      S.setLearned(data, id, el.dataset.learned === "1");
+    case "unset-learned":
+      S.setLearned(data, id, action === "set-learned");
       persist();
       return route();
     case "add-card":
@@ -342,7 +376,7 @@ app.addEventListener("click", (e) => {
       if (confirm(`デッキ「${deck.name}」と${n}枚のカードを削除しますか？`)) {
         S.deleteDeck(data, id);
         persist();
-        location.hash = "#/";
+        route();
       }
       return;
     }
