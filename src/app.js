@@ -9,7 +9,7 @@ const app = document.getElementById("app");
 let data = S.load();
 let prefs = S.loadPrefs();
 let editingId = null; // カード管理画面で編集中のカード
-let session = null; // { deckId, queue: [cardId], revealed, total, learned }
+let session = null; // { deckId, queue: [cardId], revealed, seen, learned }
 
 const persist = () => S.save(data);
 
@@ -36,9 +36,9 @@ function route() {
       deckId: id,
       queue: S.studyQueue(data, id, prefs),
       revealed: false,
+      seen: 0,
       learned: 0,
     };
-    session.total = session.queue.length;
     return renderStudy();
   }
   if (location.hash && location.hash !== "#/") location.hash = "#/";
@@ -184,15 +184,13 @@ function renderStudy() {
   const header = `
     <header class="row">
       <a class="btn" href="#/deck/${esc(deck.id)}">← ${esc(deck.name)}</a>
-      <span class="grow"></span>
-      <span class="muted">残り ${session.queue.length}枚</span>
     </header>`;
 
   if (!session.queue.length) {
     app.innerHTML = `${header}
       <div class="study-card done">
         <p class="big">おつかれさまでした！</p>
-        <p>${session.total}枚中 ${session.learned}枚を覚えました。</p>
+        <p>${session.seen}枚 学習して、${session.learned}枚を覚えました。</p>
         <a class="btn primary" href="#/">デッキ一覧へ</a>
       </div>`;
     return;
@@ -200,12 +198,13 @@ function renderStudy() {
 
   const card = data.cards.find((c) => c.id === session.queue[0]);
   app.innerHTML = `${header}
-    <div class="study-card clickable" data-action="flip">
-      <div class="face front">${esc(card.front)}</div>
-      ${session.revealed ? `<hr><div class="face back">${esc(card.back)}</div>` : ""}
-      <p class="hint muted small">${session.revealed ? "クリックで次へ" : "クリックで答え"}（スペース）</p>
+    <div class="study-card flip" data-action="flip" title="クリックで${session.revealed ? "次へ" : "答え"}（スペース）">
+      <div class="face">${esc(session.revealed ? card.back : card.front)}</div>
+      <button class="check" data-action="learned" title="覚えた（1）" aria-label="覚えた">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </button>
     </div>
-    <button class="btn primary wide" data-action="learned">覚えた <small>（1）</small></button>`;
+    <button class="btn wide end" data-action="end-study">終了する</button>`;
 }
 
 // 1 回目で答えを表示、2 回目で次のカードへ（状態は変えない）
@@ -218,6 +217,7 @@ function flip() {
 // 一巡したら終わり（戻さない）
 function next() {
   session.queue.shift();
+  session.seen++;
   session.revealed = false;
   renderStudy();
 }
@@ -268,6 +268,9 @@ app.addEventListener("click", (e) => {
       return flip();
     case "learned":
       return markLearned();
+    case "end-study":
+      session.queue = [];
+      return renderStudy();
     case "unlearn":
       S.setLearned(data, id, false);
       persist();
