@@ -198,7 +198,7 @@ function renderStudy() {
         <span class="pct">${pct}%</span>
       </div>
       <p class="hint">
-        <span class="wide-only">クリックで${verb} <kbd>Space</kbd></span>
+        <span class="wide-only">クリックで${verb} <kbd>Enter</kbd></span>
         <span class="narrow-only">タップで${verb}</span>
       </p>
       <div class="face" data-action="flip">${done ? "終了！" : esc(revealed ? card.back : card.front)}${done ? "" : `<button class="edit-btn" data-action="edit-card" data-id="${esc(card.id)}" title="カードを編集" aria-label="カードを編集"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg></button>`}</div>
@@ -209,7 +209,7 @@ function renderStudy() {
         </button>
         <button class="pill learn${card?.learned ? " on" : ""}" data-action="learned" aria-pressed="${!!card?.learned}"${done ? " disabled" : ""}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
-          暗記済み <kbd class="wide-only">Enter</kbd>
+          暗記済み <kbd class="wide-only">Space</kbd>
         </button>
       </div>
     </div>`;
@@ -455,18 +455,18 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// 学習中のキーボード操作: スペース・→ = 進む、← = 戻る、Enter = 暗記済みの切り替え
+// 学習中のキーボード操作: Enter・→ = 進む、← = 戻る、スペース = 暗記済みの切り替え
 document.addEventListener("keydown", (e) => {
   if (location.hash.split("/")[1] !== "study" || !session || dialog.open)
     return;
   if (e.target.closest?.("input, textarea")) return;
-  if (e.key === " " || e.key === "ArrowRight") {
+  if (e.key === "Enter" || e.key === "ArrowRight") {
     e.preventDefault();
     forward();
   } else if (e.key === "ArrowLeft") {
     e.preventDefault();
     backward();
-  } else if (e.key === "Enter") {
+  } else if (e.key === " ") {
     e.preventDefault();
     toggleLearned();
   }
