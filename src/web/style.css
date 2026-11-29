@@ -349,19 +349,13 @@ kbd {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
 }
-/* 凡例の右端を行の中の数字の右端にそろえる（枠 1px・右の余白 8px・「…」44px・間 12px） */
+/* 凡例の右端は一覧の右端にそろえる */
 .legend {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-6);
   margin-bottom: var(--space-8);
-  padding-right: calc(
-    1px +
-    var(--space-8) +
-    var(--size-touch-min) +
-    var(--space-12)
-  );
   font-size: var(--text-caption);
   color: var(--muted);
 }
