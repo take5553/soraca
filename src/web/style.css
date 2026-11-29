@@ -729,20 +729,18 @@ kbd {
   text-align: center;
   overflow-wrap: anywhere;
 }
+/* 右上に「割合　何枚目 / 全体」 */
 .pos {
   justify-self: end;
+  display: flex;
+  gap: var(--space-12);
   font-size: var(--text-count);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-}
-.progress {
-  display: flex;
-  align-items: center;
-  gap: var(--space-10);
-  margin-top: var(--space-12);
+  white-space: nowrap;
 }
 .progress-bar {
-  flex: 1;
+  margin-top: var(--space-12);
   height: var(--size-progress);
   border-radius: var(--radius-xs);
   background: var(--border);
@@ -753,12 +751,10 @@ kbd {
   height: 100%;
   background: var(--primary);
 }
+/* 0%〜100% で幅が変わって枚数が動かないように */
 .pct {
-  min-width: 3em;
+  min-width: 4ch;
   text-align: right;
-  font-size: var(--text-caption);
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 .hint {
   margin-top: var(--space-10);

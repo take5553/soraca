@@ -96,25 +96,27 @@ export function StudyPage() {
           <span className="wide-only">中断してデッキに戻る</span>
         </Link>
         <span className="title">{deck.data.name}</span>
+        {/* 割合は進行バーの aria-valuetext で読むので、画面の数字は読ませない */}
         <span className="pos">
-          {Math.min(i + 1, n)} / {n}
+          <span className="pct" aria-hidden="true">
+            {pct}%
+          </span>
+          <span>
+            {Math.min(i + 1, n)} / {n}
+          </span>
         </span>
       </header>
-      <div className="progress">
-        <div
-          className="progress-bar"
-          role="progressbar"
-          aria-label="学習の進み具合"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={pct}
-          aria-valuetext={progressText}
-        >
-          <span style={{ width: `${pct}%` }} />
-        </div>
-        <span className="pct" aria-hidden="true">
-          {pct}%
-        </span>
+      {/* 進行バーは全幅（割合は上部の右に出す） */}
+      <div
+        className="progress-bar"
+        role="progressbar"
+        aria-label="学習の進み具合"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+        aria-valuetext={progressText}
+      >
+        <span style={{ width: `${pct}%` }} />
       </div>
       <p className="hint">
         <span className="wide-only">
