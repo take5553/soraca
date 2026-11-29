@@ -462,7 +462,8 @@ kbd {
   background: var(--border);
   opacity: 0.6;
 }
-.skeleton span + span {
+/* :where で詳細度を .skeleton span と同じに抑える（Biome の noDescendingSpecificity） */
+.skeleton span + :where(span) {
   width: 25%;
 }
 .load-error {
@@ -667,7 +668,7 @@ kbd {
   border-radius: var(--radius-md);
   cursor: pointer;
 }
-.radio-card input {
+.radio-card input[type="radio"] {
   flex: none;
   margin: 0;
   accent-color: var(--primary);
