@@ -1,6 +1,6 @@
 # 0002. ビルドなしの静的アプリ ＋ localStorage 保存
 
-- 状態: 保存先は [0004](0004-server-side-sqlite.md) で置き換え
+- 状態: 保存先は [0004](0004-server-side-sqlite.md) で、全体は [0005](0005-react-cloudflare.md) で置き換え
 - 日付: 2026-11-28
 
 ## 背景
