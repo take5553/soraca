@@ -100,8 +100,11 @@ drizzle.config.ts   マイグレーションの生成（drizzle-kit）
 drizzle/            マイグレーションの SQL（生成物。手で書き換えない）
 .dev.vars           ローカルの秘密情報（git 管理外。.dev.vars.example を写す）
 src/worker.ts       Worker の入口。Cloudflare 専用のコードはここだけ
-src/server/         API（Hono）
+src/server/         API（Hono）。app.ts が入口で、decks.ts・cards.ts・backup.ts に分ける
 src/server/auth.ts  ログイン（Better Auth）と許可リスト
-src/server/db/      DB のスキーマ（Drizzle）
-src/web/            画面（React）
+src/server/db/      DB のスキーマ（Drizzle）。schema.ts がデッキ・カード、auth-schema.ts がログイン
+src/shared/         画面と API で共有する入力の検証（Zod）
+src/web/            画面（React）。ルーティングは App.tsx、サーバーのデータは queries.ts
 ```
+
+画面のパス: `/`（デッキ一覧）・`/decks/<id>`（カード管理）・`/decks/<id>/study`（学習）。

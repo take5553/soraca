@@ -8,6 +8,13 @@
       "when": 1795915383652,
       "tag": "0000_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1795926208980,
+      "tag": "0001_decks_cards",
+      "breakpoints": true
     }
   ]
 }

@@ -1,8 +1,19 @@
-import { cloudflareTest } from "@cloudflare/vitest-plugin";
+import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 
-// API のテストは Workers の実行環境で動かす
-export default defineConfig({
-  plugins: [cloudflareTest({ wrangler: { configPath: "./wrangler.jsonc" } })],
-  test: { include: ["src/**/*.test.ts"] },
+// API のテストは Workers の実行環境で動かす。D1 にはテストの最初にマイグレーションを当てる（src/server/test-setup.ts）
+export default defineConfig(async () => {
+  const migrations = await readD1Migrations("./drizzle");
+  return {
+    plugins: [
+      cloudflareTest({
+        wrangler: { configPath: "./wrangler.jsonc" },
+        miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+      }),
+    ],
+    test: {
+      include: ["src/**/*.test.ts"],
+      setupFiles: ["./src/server/test-setup.ts"],
+    },
+  };
 });

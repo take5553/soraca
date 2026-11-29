@@ -14,5 +14,5 @@
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true
   },
-  "include": ["src/worker.ts", "src/server"]
+  "include": ["src/worker.ts", "src/server", "src/shared"]
 }

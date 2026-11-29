@@ -1,0 +1,39 @@
+// バックアップの書き出し（ダウンロード）と読み込み（今のデータをすべて置き換える）
+import { backupSchema } from "../shared/schema";
+import { call, client } from "./api";
+
+export async function exportBackup() {
+  const backup = await call(client.backup.$get());
+  const blob = new Blob([JSON.stringify(backup, null, 2)], {
+    type: "application/json",
+  });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `anki3-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// 確認でキャンセルしたら false。読めない・保存できないときは投げる
+export async function importBackup(file: File) {
+  let json: unknown;
+  try {
+    json = JSON.parse(await file.text());
+  } catch {
+    throw new Error("JSON ではありません");
+  }
+  const parsed = backupSchema.safeParse(json);
+  if (!parsed.success)
+    throw new Error(
+      `暗記カードのバックアップ形式ではありません（${parsed.error.issues[0].message}）`,
+    );
+  const { decks, cards } = parsed.data;
+  if (
+    !confirm(
+      `${decks.length}デッキ・${cards.length}枚を読み込みます。\n今のデータはすべて置き換えられます。よろしいですか？`,
+    )
+  )
+    return false;
+  await call(client.backup.$put({ json: parsed.data }));
+  return true;
+}
