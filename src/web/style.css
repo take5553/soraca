@@ -288,8 +288,10 @@ kbd {
 }
 
 /* 一覧の行 */
+/* 列の幅を中身ではなく枠に合わせる（長い表・裏を「…」で省略させるため） */
 .list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-8);
   margin: 0;
   padding: 0;
