@@ -45,18 +45,17 @@ export function DeckList() {
           <ul className="list">
             {decks.data.map((d) => (
               <li key={d.id} className="list-row deck-row">
-                <div className="deck-main">
-                  <Link className="deck-name" to={`/decks/${d.id}`}>
-                    {d.name}
-                  </Link>
-                  <div className="learned-bar" aria-hidden="true">
+                {/* 名前とバーの領域全体がリンク。読み上げはデッキ名だけ */}
+                <Link className="deck-main" to={`/decks/${d.id}`}>
+                  <span className="deck-name">{d.name}</span>
+                  <span className="learned-bar" aria-hidden="true">
                     <span
                       style={{
                         width: `${d.total ? (d.learned / d.total) * 100 : 0}%`,
                       }}
                     />
-                  </div>
-                </div>
+                  </span>
+                </Link>
                 <span
                   className="deck-count"
                   role="img"

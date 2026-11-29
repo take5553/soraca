@@ -336,6 +336,8 @@ kbd {
 .deck-main {
   flex: 1;
   min-width: 0;
+  color: var(--fg);
+  text-decoration: none;
 }
 .deck-name {
   display: block;
@@ -344,10 +346,9 @@ kbd {
   text-overflow: ellipsis;
   font-size: var(--text-deck-title);
   font-weight: 600;
-  color: var(--fg);
-  text-decoration: none;
 }
 .learned-bar {
+  display: block;
   max-width: 240px;
   height: 4px;
   margin-top: var(--space-8);
