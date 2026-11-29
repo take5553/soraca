@@ -185,7 +185,6 @@ kbd {
 /* 移動中は薄くせず、スピナーを見せる */
 .btn.github-btn[aria-busy="true"] {
   opacity: 1;
-  cursor: progress;
 }
 .spin {
   animation: spin 0.8s linear infinite;
