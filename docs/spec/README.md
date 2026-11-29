@@ -15,11 +15,12 @@ URL のパスで画面を切り替える（React Router。`src/web/App.tsx`）�
 
 | パス | 画面 | 仕様 |
 | --- | --- | --- |
+| `/login` | ログイン | [data.md](data.md) |
 | `/` | デッキ一覧 | [decks.md](decks.md) |
 | `/decks/<id>` | カード管理 | [cards.md](cards.md) |
 | `/decks/<id>/study` | 学習 | [study.md](study.md) |
 
-- ログインしていなければ、どのパスでもログイン画面を出す（[data.md](data.md)）。
+- ログインしていなければ、どのパスも `/login` へ移す（[data.md](data.md)）。
 - 不明なパスや存在しない（自分のものでない）デッキ ID は `/` に戻す。
 
 ## 見た目
