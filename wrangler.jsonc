@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "anki3",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-23",
+  "assets": {
+    // 画面のパスは index.html を返し（SPA）、/api/* は常に Worker で受ける
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // database_id は初回の wrangler deploy で D1 が自動作成され、ここに書き戻される
+  // マイグレーションの SQL は drizzle-kit が drizzle/ に作る
+  "d1_databases": [
+    { "binding": "DB", "database_name": "anki3", "migrations_dir": "drizzle" }
+  ],
+  // 秘密情報。ローカルは .dev.vars（.dev.vars.example を写す）、本番は wrangler secret put で入れる
+  "secrets": {
+    "required": [
+      "BETTER_AUTH_SECRET",
+      "BETTER_AUTH_URL",
+      "GITHUB_CLIENT_ID",
+      "GITHUB_CLIENT_SECRET",
+      "ALLOWED_EMAILS"
+    ]
+  },
+  "observability": { "enabled": true }
+}

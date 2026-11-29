@@ -10,4 +10,4 @@ repos:
         name: biome check
         entry: npx -y @biomejs/biome@2.6.9 check --no-errors-on-unmatched
         language: system
-        types_or: [javascript, json, css]
+        types_or: [javascript, ts, tsx, json, css]

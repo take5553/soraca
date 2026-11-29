@@ -232,7 +232,9 @@ label {
   position: relative;
 }
 .menu-btn {
-  list-style: none;
+  border: none;
+  background: none;
+  padding: 0;
   width: 36px;
   height: 36px;
   display: grid;
@@ -241,11 +243,8 @@ label {
   color: var(--muted);
   cursor: pointer;
 }
-.menu-btn::-webkit-details-marker {
-  display: none;
-}
 .menu-btn:hover,
-.menu[open] .menu-btn {
+.menu-btn[aria-expanded="true"] {
   background: var(--bg);
   color: var(--fg);
 }
@@ -328,9 +327,6 @@ dialog h2 {
 .keep input {
   flex: none;
   width: auto;
-}
-.keep[hidden] {
-  display: none;
 }
 /* 学習画面 */
 .study {

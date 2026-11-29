@@ -1,0 +1,9 @@
+# ローカル開発用の秘密情報。.dev.vars に写して値を入れる（.dev.vars はコミットしない）
+# 作り方: openssl rand -base64 32
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=http://localhost:5173
+# localhost 用の GitHub OAuth App の値（README の「GitHub ログインの準備」参照）
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+# 登録を許すメールアドレス（GitHub の primary メール）。複数はカンマ区切り
+ALLOWED_EMAILS=
