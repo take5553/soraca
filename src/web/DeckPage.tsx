@@ -8,7 +8,8 @@ import { Menu } from "./Menu";
 import { type Card, useDeck, useDeleteCard, useSetLearned } from "./queries";
 import { StudyDialog } from "./StudyDialog";
 
-const firstLine = (s: string) => s.split("\n")[0];
+// 改行は半角スペースにして 1 行で出す（長ければ CSS の .line で「…」に省略）
+const oneLine = (s: string) => s.replace(/\r?\n/g, " ");
 
 export function DeckPage() {
   const { id = "" } = useParams();
@@ -61,8 +62,8 @@ export function DeckPage() {
           {cards.map((c) => (
             <li key={c.id} className="card-row">
               <div className="card-text">
-                <div className="line">{firstLine(c.front)}</div>
-                <div className="line muted">{firstLine(c.back)}</div>
+                <div className="line">{oneLine(c.front)}</div>
+                <div className="line muted">{oneLine(c.back)}</div>
               </div>
               <span className={`badge ${c.learned ? "learned" : "unlearned"}`}>
                 {c.learned ? "暗記済み" : "未暗記"}
