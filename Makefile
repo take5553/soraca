@@ -8,7 +8,7 @@ dev: ## アプリを http://localhost:5173 で起動（Worker と D1 もロー�
 	npm run db:migrate
 	npm run dev
 
-deploy: ## ビルドして Cloudflare にデプロイ（初回は npx wrangler login が要る）
+deploy: ## ビルドして Cloudflare にデプロイし、本番の D1 にマイグレーションを当てる（初回は npx wrangler login が要る）
 	npm run deploy
 
 test: ## テスト（Vitest。Workers の実行環境で動く）
