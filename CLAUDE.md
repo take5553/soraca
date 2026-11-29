@@ -1,6 +1,6 @@
 # anki3（暗記カード）
 
-個人用の暗記カード Web アプリ。React ＋ Cloudflare（Workers・D1）＋ Better Auth へ作り直し中（計画は `docs/adr/0005-react-cloudflare.md`）。使い方と構成は `README.md`、機能ごとの仕様は `docs/spec/`（目次 `docs/spec/README.md`）、設計判断は `docs/adr/`。
+個人用の暗記カード Web アプリ。React ＋ Cloudflare（Workers・D1）＋ Better Auth（`docs/adr/0005-react-cloudflare.md`）。使い方と構成は `README.md`、機能ごとの仕様は `docs/spec/`（目次 `docs/spec/README.md`）、設計判断は `docs/adr/`。
 
 ## 設計の原則
 - 現在の要件を完全に満たす、最もシンプルな実装を選ぶ。将来を見越した抽象化・設定項目・間接層は作らない。頼まれていない機能は足さない。
@@ -14,7 +14,7 @@
 
 ## 作業の進め方
 - トークン節約を優先する。サブエージェントは使わない。worktree も切らない。
-- ユーザー入力を生の HTML として埋め込まない（React では `dangerouslySetInnerHTML` を使わない。旧コードでは `esc()` を通す）。
+- ユーザー入力を生の HTML として埋め込まない（`dangerouslySetInnerHTML` を使わない）。
 - 自動テストは最低限。データの読み書きや権限など、壊れると困るロジックを変えたときだけ足す。
 
 ## Git
@@ -22,9 +22,8 @@
 - `--no-verify` は使わない（pre-commit で gitleaks が動く）。
 
 ## コマンド
-- 新アプリ: 起動 `make dev`（http://localhost:5173）／ デプロイ `make deploy`
-- 旧アプリ: 起動 `make run`
-- 共通: テスト `make test`（新アプリの Vitest と旧アプリの node --test）
-- 共通: lint と型チェック `make lint` ／ 整形 `make fmt`
+- 起動 `make dev`（http://localhost:5173）／ デプロイ `make deploy`
+- テスト `make test`（Vitest）
+- lint と型チェック `make lint` ／ 整形 `make fmt`
 - `wrangler.jsonc` を変えたら `npm run cf-typegen` で型を作り直す
 - DB のスキーマ（`src/server/db/`）を変えたら `npm run db:generate` でマイグレーションを作る（適用は `make dev` が行う）

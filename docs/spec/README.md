@@ -4,20 +4,20 @@
 
 | ファイル | 内容 | 主な実装 |
 | --- | --- | --- |
-| [decks.md](decks.md) | デッキ一覧・作成・名前変更・削除 | `src/app.js`, `src/store.js` |
-| [cards.md](cards.md) | カードの追加・編集（モーダル）・削除・一覧 | `src/app.js`, `src/store.js` |
-| [study.md](study.md) | 出題設定・学習セッション・キー操作 | `src/app.js`, `src/store.js` |
-| [data.md](data.md) | 保存形式・バックアップ／復元・互換性 | `src/store.js`, `src/app.js` |
+| [decks.md](decks.md) | デッキ一覧・作成・名前変更・削除 | `src/web/DeckList.tsx`, `src/server/decks.ts` |
+| [cards.md](cards.md) | カードの追加・編集（モーダル）・削除・一覧 | `src/web/DeckPage.tsx`, `src/web/CardDialog.tsx`, `src/server/cards.ts` |
+| [study.md](study.md) | 出題設定・学習セッション・キー操作 | `src/web/StudyDialog.tsx`, `src/web/StudyPage.tsx`, `src/web/study.ts` |
+| [data.md](data.md) | ログイン・保存先・API・バックアップ／復元 | `src/server/`, `src/shared/schema.ts`, `src/web/backup.ts` |
 
 ## 画面とルーティング
 
-URL の `#` ハッシュで画面を切り替える。
+URL のパスで画面を切り替える（React Router。`src/web/App.tsx`）。
 
-| ハッシュ | 画面 | 仕様 |
+| パス | 画面 | 仕様 |
 | --- | --- | --- |
-| `#/` | デッキ一覧 | [decks.md](decks.md) |
-| `#/deck/<id>` | カード管理 | [cards.md](cards.md) |
-| `#/study/<id>` | 学習 | [study.md](study.md) |
+| `/` | デッキ一覧 | [decks.md](decks.md) |
+| `/decks/<id>` | カード管理 | [cards.md](cards.md) |
+| `/decks/<id>/study` | 学習 | [study.md](study.md) |
 
-- 存在しないデッキ ID や不明なハッシュは `#/` に戻す。
-- ハッシュが変わるとカードの編集状態は解除される。
+- ログインしていなければ、どのパスでもログイン画面を出す（[data.md](data.md)）。
+- 不明なパスや存在しない（自分のものでない）デッキ ID は `/` に戻す。

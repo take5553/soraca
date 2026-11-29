@@ -13,8 +13,6 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "wrangler d1 migrations apply anki3 --local",
     "test": "vitest run",
-    "legacy": "node scripts/serve.mjs",
-    "test:legacy": "node --test \"test/*.test.js\"",
     "lint": "npx -y @biomejs/biome@2.6.9 check .",
     "fmt": "npx -y @biomejs/biome@2.6.9 check --write ."
   },
