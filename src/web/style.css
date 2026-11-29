@@ -333,6 +333,7 @@ dialog h2 {
   display: flex;
   flex-direction: column;
   min-height: calc(100dvh - 32px);
+  font-family: "Noto Sans JP", sans-serif;
 }
 .study-bar {
   display: grid;
