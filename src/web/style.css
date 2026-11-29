@@ -166,10 +166,13 @@ kbd {
   flex: 1 1 auto;
   min-width: 0;
 }
+/* 狭い画面で見出しの下に折り返したときも右に寄せる */
 .page-head-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--space-8);
+  margin-left: auto;
 }
 .back-link {
   display: inline-flex;
