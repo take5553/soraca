@@ -1,16 +1,24 @@
-.PHONY: setup run test lint fmt
+.PHONY: setup dev deploy run test lint fmt
 
-setup: ## pre-commit フック（gitleaks・Biome）を入れる。アプリ自体は依存なし
+setup: ## 依存パッケージと pre-commit フック（gitleaks・Biome）を入れる
+	npm install
 	@command -v pre-commit >/dev/null && pre-commit install || echo "pre-commit が未インストールです（brew install pre-commit gitleaks）"
 
-run: ## http://localhost:8000 で起動
-	npm start
+dev: ## 新アプリを http://localhost:5173 で起動（Worker と D1 もローカルで動く）
+	npm run dev
 
-test:
-	npm test
+deploy: ## ビルドして Cloudflare にデプロイ（初回は npx wrangler login が要る）
+	npm run deploy
 
-lint: ## Biome は npx で実行（Mac / Linux それぞれのキャッシュに入るので共存できる）
+run: ## 旧アプリを http://localhost:8000 で起動（作り直しが終わるまで使う）
+	npm run legacy
+
+test: ## 旧アプリのテスト
+	npm run test:legacy
+
+lint: ## Biome は npx で実行（Mac / Linux それぞれのキャッシュに入るので共存できる）。型チェックも行う
 	npm run lint
+	npx tsc -b
 
 fmt:
 	npm run fmt

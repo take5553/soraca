@@ -2,11 +2,13 @@
 
 個人用のシンプルな暗記カード Web アプリ。ビルド不要の素の HTML/CSS/JS で、データは付属の小さなサーバーが SQLite（`data/anki3.db`）に保存します。
 
+> React ＋ Cloudflare（Workers・D1）へ作り直し中です（[ADR 0005](docs/adr/0005-react-cloudflare.md)）。同じ機能がそろうまでは下の「旧アプリ」を使います。新アプリは「[新アプリ（作り直し中）](#新アプリ作り直し中)」を参照。
+
 ## 使い方
 
 ```sh
-make setup   # 初回のみ（pre-commit フックを入れる。アプリ自体は依存なし）
-make run     # → http://localhost:8000 を開く
+make setup   # 初回のみ（依存パッケージと pre-commit フックを入れる）
+make run     # 旧アプリ → http://localhost:8000 を開く
 ```
 
 Node.js 22.13 以上が必要です（内蔵の `node:sqlite` を使うため）。
@@ -35,15 +37,15 @@ Node.js 22.13 以上が必要です（内蔵の `node:sqlite` を使うため）
 ## 開発
 
 ```sh
-make test   # node --test
-make lint   # Biome
+make test   # 旧アプリのテスト（node --test）
+make lint   # Biome と型チェック（tsc -b）
 make fmt    # 自動整形
 ```
 
-構成:
+構成（旧アプリ）:
 
 ```
-index.html          エントリ
+legacy.html         エントリ（作り直し中は新アプリの index.html と分けている）
 src/app.js          画面描画とイベント（#ハッシュでルーティング）
 src/store.js        デッキ・カードの操作、サーバーへの保存、インポート検証
 src/style.css       スタイル（ダークモード対応）
@@ -53,4 +55,27 @@ data/               DB ファイル（git 管理外）
 test/               ユニットテスト
 docs/spec/          機能ごとの仕様
 docs/adr/           設計判断の記録
+```
+
+## 新アプリ（作り直し中）
+
+```sh
+make dev      # → http://localhost:5173（Worker と D1 もローカルで動く。D1 の中身は .wrangler/ に入る）
+make deploy   # ビルドして Cloudflare にデプロイ
+```
+
+- Node.js 22 以上が必要です。
+- `wrangler.jsonc` を変えたら `npm run cf-typegen` で `worker-configuration.d.ts`（Worker の型）を作り直します。
+- 初回デプロイの前に `npx wrangler login` でログインします。D1 は初回の `make deploy` で自動作成され、ID が `wrangler.jsonc` に書き込まれるのでコミットします。
+- `node_modules` には OS ごとのバイナリが入ります。Mac と Linux（コンテナ）を行き来したら、その環境で `npm ci` し直します。
+
+構成:
+
+```
+index.html          エントリ
+vite.config.ts      Vite（React ＋ Cloudflare プラグイン）
+wrangler.jsonc      Worker の設定（静的アセット配信・D1 のバインディング）
+src/worker.ts       Worker の入口。Cloudflare 専用のコードはここだけ
+src/server/         API（Hono）
+src/web/            画面（React）
 ```

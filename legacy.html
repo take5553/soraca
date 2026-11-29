@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>暗記カード</title>
+    <link rel="stylesheet" href="src/style.css">
+  </head>
+  <body>
+    <main id="app"></main>
+    <dialog id="card-dialog">
+      <form data-form="card">
+        <h2 data-title></h2>
+        <label>表（問題）<textarea name="front" required rows="6"></textarea></label>
+        <label>裏（答え）<textarea name="back" required rows="6"></textarea></label>
+        <label class="keep"><input type="checkbox" name="keep"> 連続作成</label>
+        <p class="muted small" data-status></p>
+        <div class="row">
+          <span class="muted small grow">Ctrl/⌘ + Enter で確定</span>
+          <button type="button" class="btn" data-action="close-dialog">閉じる</button>
+          <button class="btn primary" data-submit></button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="study-dialog">
+      <form data-form="study">
+        <h2>学習の設定</h2>
+        <label>出題範囲
+          <select name="scope">
+            <option value="unlearned">未暗記のカードだけ</option>
+            <option value="all">全部</option>
+          </select>
+        </label>
+        <label>出題順
+          <select name="order">
+            <option value="added">追加順</option>
+            <option value="shuffle">シャッフル</option>
+          </select>
+        </label>
+        <p class="muted small" data-count></p>
+        <div class="row">
+          <span class="grow"></span>
+          <button type="button" class="btn" data-action="close-dialog">閉じる</button>
+          <button class="btn primary" data-submit>開始</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>

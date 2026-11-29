@@ -22,4 +22,7 @@
 - `--no-verify` は使わない（pre-commit で gitleaks が動く）。
 
 ## コマンド
-- 旧アプリ: 起動 `make run` ／ テスト `make test` ／ lint `make lint`（作り直しの段階 1 で更新する）
+- 新アプリ: 起動 `make dev`（http://localhost:5173）／ デプロイ `make deploy`
+- 旧アプリ: 起動 `make run` ／ テスト `make test`
+- 共通: lint と型チェック `make lint` ／ 整形 `make fmt`
+- `wrangler.jsonc` を変えたら `npm run cf-typegen` で型を作り直す

@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "anki3",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-23",
+  "assets": {
+    // 画面のパスは index.html を返し（SPA）、/api/* は常に Worker で受ける
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // database_id は初回の wrangler deploy で D1 が自動作成され、ここに書き戻される
+  "d1_databases": [{ "binding": "DB", "database_name": "anki3" }],
+  "observability": { "enabled": true }
+}

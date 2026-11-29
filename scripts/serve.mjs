@@ -18,8 +18,8 @@ const types = {
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
 };
-// 公開するのは index.html と src/ だけ
-const allowed = (p) => p === "/index.html" || p.startsWith("/src/");
+// 公開するのは legacy.html と src/ だけ（作り直し中は新アプリの index.html と分ける）
+const allowed = (p) => p === "/legacy.html" || p.startsWith("/src/");
 
 // DNS リバインディング対策: Host が localhost か IP アドレスのときだけ API を受け付ける
 const hostOk = (h = "") => {
@@ -63,7 +63,7 @@ createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
   if (url.pathname === "/api/data") return api(req, res);
   let path = normalize(decodeURIComponent(url.pathname));
-  if (path === "/") path = "/index.html";
+  if (path === "/") path = "/legacy.html";
   if (!allowed(path)) {
     res.writeHead(404).end("Not Found");
     return;
