@@ -1,17 +1,42 @@
 // ログイン画面（/login）。ナビゲーションバーなしで、中央のパネルにアプリ名と「GitHub でログイン」を置く
+import { LoaderCircle } from "lucide-react";
+import { useEffect, useState } from "react";
 import { authClient } from "./auth";
-
-function signIn() {
-  authClient.signIn.social({
-    provider: "github",
-    callbackURL: "/",
-    errorCallbackURL: "/login",
-  });
-}
 
 export function LoginPage() {
   // ログインに失敗すると Better Auth が ?error=… を付けてこの画面へ戻す
-  const error = new URLSearchParams(location.search).get("error");
+  const [error, setError] = useState(() =>
+    new URLSearchParams(location.search).get("error"),
+  );
+  // GitHub へ移るまでの間、ボタンにスピナーを出す
+  const [pending, setPending] = useState(false);
+
+  // GitHub の画面から「戻る」で bfcache から復元されたら、スピナーを消す
+  useEffect(() => {
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setPending(false);
+    };
+    addEventListener("pageshow", onPageShow);
+    return () => removeEventListener("pageshow", onPageShow);
+  }, []);
+
+  async function signIn() {
+    setPending(true);
+    setError(null);
+    // 成功すると GitHub へ移るので、スピナーを消すのは失敗したときだけ
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "github",
+        callbackURL: "/",
+        errorCallbackURL: "/login",
+      });
+      if (error) throw new Error(error.message ?? error.statusText);
+    } catch (e) {
+      setPending(false);
+      setError((e as Error).message);
+    }
+  }
+
   return (
     <main className="login">
       <div className="login-panel">
@@ -23,8 +48,14 @@ export function LoginPage() {
               : `ログインに失敗しました（${error}）。`}
           </p>
         )}
-        <button type="button" className="btn github-btn" onClick={signIn}>
-          <GitHubMark />
+        <button
+          type="button"
+          className="btn github-btn"
+          onClick={signIn}
+          disabled={pending}
+          aria-busy={pending}
+        >
+          {pending ? <LoaderCircle className="spin" /> : <GitHubMark />}
           GitHub でログイン
         </button>
       </div>
