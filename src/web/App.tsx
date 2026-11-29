@@ -1,25 +1,45 @@
-import { useQuery } from "@tanstack/react-query";
-import { client } from "./api";
+import { authClient } from "./auth";
 
-async function fetchHealth() {
-  const res = await client.api.health.$get();
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
+// ログインに失敗すると Better Auth が ?error=… を付けてこの画面へ戻す
+const loginError = new URLSearchParams(location.search).get("error");
+
+function signIn() {
+  authClient.signIn.social({
+    provider: "github",
+    callbackURL: "/",
+    errorCallbackURL: "/",
+  });
 }
 
 export function App() {
-  const health = useQuery({ queryKey: ["health"], queryFn: fetchHealth });
+  const session = authClient.useSession();
 
   return (
     <main>
       <h1>暗記カード</h1>
-      <p>
-        {health.isPending
-          ? "サーバーに接続しています…"
-          : health.isError
-            ? `サーバーに接続できません（${health.error.message}）`
-            : "サーバーと DB に接続しました"}
-      </p>
+      {session.isPending ? (
+        <p>読み込んでいます…</p>
+      ) : session.data ? (
+        <p>
+          {session.data.user.name} でログイン中{" "}
+          <button type="button" onClick={() => authClient.signOut()}>
+            ログアウト
+          </button>
+        </p>
+      ) : (
+        <>
+          {loginError && (
+            <p role="alert">
+              {loginError === "not_allowed"
+                ? "このアカウントは登録が許可されていません。"
+                : `ログインに失敗しました（${loginError}）。`}
+            </p>
+          )}
+          <button type="button" onClick={signIn}>
+            GitHub でログイン
+          </button>
+        </>
+      )}
     </main>
   );
 }

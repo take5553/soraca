@@ -23,6 +23,8 @@
 
 ## コマンド
 - 新アプリ: 起動 `make dev`（http://localhost:5173）／ デプロイ `make deploy`
-- 旧アプリ: 起動 `make run` ／ テスト `make test`
+- 旧アプリ: 起動 `make run`
+- 共通: テスト `make test`（新アプリの Vitest と旧アプリの node --test）
 - 共通: lint と型チェック `make lint` ／ 整形 `make fmt`
 - `wrangler.jsonc` を変えたら `npm run cf-typegen` で型を作り直す
+- DB のスキーマ（`src/server/db/`）を変えたら `npm run db:generate` でマイグレーションを作る（適用は `make dev` が行う）

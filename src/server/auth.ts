@@ -1,0 +1,43 @@
+// ログイン（Better Auth）。設定値は起動部分（src/worker.ts）から受け取る
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import type { Db } from "./app";
+import * as schema from "./db/auth-schema";
+
+export type AuthConfig = {
+  secret: string;
+  baseURL: string;
+  github: { clientId: string; clientSecret: string };
+  // 登録・ログインを許すメールアドレス（ログイン方法によらず同じ人を指せるようメールで判定する）
+  allowedEmails: string[];
+};
+
+export function createAuth(db: Db, config: AuthConfig) {
+  return betterAuth({
+    secret: config.secret,
+    baseURL: config.baseURL,
+    database: drizzleAdapter(db, { provider: "sqlite", schema }),
+    socialProviders: { github: config.github },
+    user: { validateUserInfo: allowOnly(config.allowedEmails) },
+  });
+}
+
+export type Auth = ReturnType<typeof createAuth>;
+
+// Better Auth の user.validateUserInfo に渡す許可リスト。登録・ログイン方法の追加・
+// GitHub での再ログインのたびに呼ばれる。弾くと画面へ ?error=not_allowed 付きで戻る
+export function allowOnly(emails: string[]) {
+  const allowed = new Set(emails.map((e) => e.toLowerCase()));
+  return ({ user }: { user: { email?: string; emailVerified?: boolean } }) => {
+    if (
+      user.emailVerified &&
+      user.email &&
+      allowed.has(user.email.toLowerCase())
+    )
+      return;
+    return {
+      error: "not_allowed",
+      errorDescription: "このアカウントは登録が許可されていません",
+    };
+  };
+}

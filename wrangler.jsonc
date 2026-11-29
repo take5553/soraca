@@ -9,6 +9,19 @@
     "run_worker_first": ["/api/*"]
   },
   // database_id は初回の wrangler deploy で D1 が自動作成され、ここに書き戻される
-  "d1_databases": [{ "binding": "DB", "database_name": "anki3" }],
+  // マイグレーションの SQL は drizzle-kit が drizzle/ に作る
+  "d1_databases": [
+    { "binding": "DB", "database_name": "anki3", "migrations_dir": "drizzle" }
+  ],
+  // 秘密情報。ローカルは .dev.vars（.dev.vars.example を写す）、本番は wrangler secret put で入れる
+  "secrets": {
+    "required": [
+      "BETTER_AUTH_SECRET",
+      "BETTER_AUTH_URL",
+      "GITHUB_CLIENT_ID",
+      "GITHUB_CLIENT_SECRET",
+      "ALLOWED_EMAILS"
+    ]
+  },
   "observability": { "enabled": true }
 }
