@@ -6,12 +6,12 @@ import { authClient } from "./auth";
 import { exportBackup, importBackup } from "./backup";
 import { Menu } from "./Menu";
 
-export function AppHeader({ menu = true }: { menu?: boolean }) {
+export function AppHeader() {
   return (
     <header className="app-bar">
       <div className="app-bar-inner">
         <span className="app-name">暗記カード</span>
-        {menu && <AppMenu />}
+        <AppMenu />
       </div>
     </header>
   );
