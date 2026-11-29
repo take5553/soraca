@@ -32,13 +32,13 @@ make dev      # → http://localhost:5173（Worker と D1 もローカルで動�
 make test     # テスト（Vitest。Workers の実行環境で動く）
 make lint     # Biome と型チェック（tsc -b）
 make fmt      # 自動整形
-make deploy   # ビルドして Cloudflare にデプロイ
+make deploy   # ビルドして Cloudflare にデプロイし、本番の D1 にマイグレーションを当てる
 ```
 
 - Node.js 22 以上が必要です。
 - `wrangler.jsonc` を変えたら `npm run cf-typegen` で `worker-configuration.d.ts`（Worker の型）を作り直します。
-- DB のスキーマ（`src/server/db/`）を変えたら `npm run db:generate` で `drizzle/` にマイグレーションの SQL を作ってコミットします。ローカルの D1 への適用は `make dev` が毎回行います（`npm run db:migrate` と同じ）。
-- 初回デプロイの前に `npx wrangler login` でログインします。D1 は初回の `make deploy` で自動作成され、ID が `wrangler.jsonc` に書き込まれるのでコミットします。
+- DB のスキーマ（`src/server/db/`）を変えたら `npm run db:generate` で `drizzle/` にマイグレーションの SQL を作ってコミットします。ローカルの D1 への適用は `make dev` が毎回（`npm run db:migrate` と同じ）、本番の D1 への適用は `make deploy` が行います。
+- 初回デプロイの前に `npx wrangler login` でログインします。D1 は初回の `make deploy` で自動作成され、ID が `wrangler.jsonc` に書き込まれるのでコミットします。マイグレーションは Worker のデプロイの後に当てます（初回は D1 がデプロイで作られるまで当てられないため）。新しいコードが新しいスキーマを待つ数秒は、エラーになることがあります。
 - `node_modules` には OS ごとのバイナリが入ります。Mac と Linux（コンテナ）を行き来したら、その環境で `npm ci` し直します。
 
 ### GitHub ログインの準備（localhost 用）

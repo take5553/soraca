@@ -11,7 +11,12 @@
   // database_id は初回の wrangler deploy で D1 が自動作成され、ここに書き戻される
   // マイグレーションの SQL は drizzle-kit が drizzle/ に作る
   "d1_databases": [
-    { "binding": "DB", "database_name": "anki3", "migrations_dir": "drizzle" }
+    {
+      "binding": "DB",
+      "database_name": "anki3",
+      "migrations_dir": "drizzle",
+      "database_id": "f42ee45a-f5f7-4e5b-b6b2-41cff88bdbf1"
+    }
   ],
   // 秘密情報。ローカルは .dev.vars（.dev.vars.example を写す）、本番は wrangler secret put で入れる
   "secrets": {
@@ -23,5 +28,7 @@
       "ALLOWED_EMAILS"
     ]
   },
-  "observability": { "enabled": true }
+  "observability": {
+    "enabled": true
+  }
 }
