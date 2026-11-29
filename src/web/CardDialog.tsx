@@ -1,10 +1,11 @@
 // カードの追加・編集のモーダル。card を渡すと編集
-import { type FormEvent, useRef, useState } from "react";
+import { Check } from "lucide-react";
+import { type FormEvent, useId, useRef, useState } from "react";
 import { cardInput } from "../shared/schema";
-import { Modal, submitOnModEnter } from "./Modal";
+import { Modal, ModalFooter, submitOnModEnter } from "./Modal";
 import { type Card, useAddCard, useUpdateCard } from "./queries";
 
-// 「連続作成」のチェック（ページを開いている間だけ覚える）
+// 「連続作成」のスイッチ（ページを開いている間だけ覚える）
 let keepAdding = false;
 
 export function CardDialog({
@@ -23,6 +24,7 @@ export function CardDialog({
   const [keep, setKeep] = useState(keepAdding);
   const [added, setAdded] = useState(0);
   const frontRef = useRef<HTMLTextAreaElement>(null);
+  const id = useId();
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -47,41 +49,64 @@ export function CardDialog({
   }
 
   return (
-    <Modal onClose={onClose}>
+    <Modal
+      title={card ? "カードを編集" : "カードを追加"}
+      aside={
+        !card && (
+          <p className="added count" aria-live="polite">
+            {added > 0 && (
+              <>
+                <Check />
+                {added} 枚追加しました
+              </>
+            )}
+          </p>
+        )
+      }
+      wide
+      onClose={onClose}
+    >
       <form onSubmit={submit} onKeyDown={submitOnModEnter}>
-        <h2>{card ? "カードを編集" : "カードを追加"}</h2>
-        <label>
-          表（問題）
+        <div className="field">
+          <label htmlFor={`${id}-front`}>表（問題）</label>
           <textarea
+            id={`${id}-front`}
             ref={frontRef}
             required
-            rows={6}
+            rows={3}
             value={front}
             onChange={(e) => setFront(e.target.value)}
           />
-        </label>
-        <label>
-          裏（答え）
+        </div>
+        <div className="field">
+          <label htmlFor={`${id}-back`}>裏（答え）</label>
           <textarea
+            id={`${id}-back`}
             required
-            rows={6}
+            rows={3}
             value={back}
             onChange={(e) => setBack(e.target.value)}
           />
-        </label>
+        </div>
         {!card && (
-          <label className="keep">
+          <label className="switch-field">
             <input
               type="checkbox"
+              role="switch"
+              className="switch"
               checked={keep}
+              aria-checked={keep}
               onChange={(e) => setKeep(e.target.checked)}
-            />{" "}
-            連続作成
+            />
+            <span>
+              <span className="switch-label">連続作成</span>
+              <span className="caption muted">
+                追加したあとも閉じずに、続けて入力できます
+              </span>
+            </span>
           </label>
         )}
-        <p className="muted small">{added > 0 && `${added}枚 追加しました`}</p>
-        <div className="row">
-          <span className="muted small grow">Ctrl/⌘ + Enter で確定</span>
+        <ModalFooter hint={card ? "で保存" : "で追加"}>
           <button type="button" className="btn" onClick={onClose}>
             閉じる
           </button>
@@ -92,7 +117,7 @@ export function CardDialog({
           >
             {card ? "保存" : "追加"}
           </button>
-        </div>
+        </ModalFooter>
       </form>
     </Modal>
   );

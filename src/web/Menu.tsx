@@ -1,57 +1,99 @@
-// 右端の ⌄ ボタンで開くドロップダウン。外のクリック・Esc・項目を選ぶと閉じる
-import { useEffect, useRef, useState } from "react";
+// 「…」ボタンで開くドロップダウン。外のクリック・Esc・項目を選ぶと閉じる。↑↓ で項目を移る
+import { Ellipsis, type LucideIcon } from "lucide-react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
-type Item = { label: string; onSelect: () => void; danger?: boolean };
+type Item = {
+  label: string;
+  icon: LucideIcon;
+  onSelect: () => void;
+  danger?: boolean;
+};
 
-export function Menu({ items }: { items: Item[] }) {
+// "separator" は区切り線
+export function Menu({
+  label,
+  items,
+}: {
+  label: string;
+  items: (Item | "separator")[];
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const menuItems = () => [
+    ...(listRef.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ??
+      []),
+  ];
 
   useEffect(() => {
     if (!open) return;
+    listRef.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
     const onClick = (e: MouseEvent) => {
       if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
     document.addEventListener("click", onClick);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("click", onClick);
-      document.removeEventListener("keydown", onKey);
-    };
+    return () => document.removeEventListener("click", onClick);
   }, [open]);
 
+  function onKeyDown(e: KeyboardEvent) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      setOpen(false);
+      buttonRef.current?.focus();
+      return;
+    }
+    const all = menuItems();
+    const i = all.indexOf(document.activeElement as HTMLElement);
+    const next = {
+      ArrowDown: i + 1,
+      ArrowUp: i - 1,
+      Home: 0,
+      End: all.length - 1,
+    }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    all[(next + all.length) % all.length]?.focus();
+  }
+
   return (
-    <div className="menu" ref={ref}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: 開いたメニューの中のキー操作をまとめて受ける
+    <div className="menu" ref={ref} onKeyDown={open ? onKeyDown : undefined}>
       <button
+        ref={buttonRef}
         type="button"
-        className="menu-btn"
-        title="メニュー"
-        aria-label="メニュー"
+        className="icon-btn"
+        aria-label={label}
+        aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 9l6 6 6-6" />
-        </svg>
+        <Ellipsis size={20} />
       </button>
       {open && (
-        <div className="menu-list">
-          {items.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              className={`menu-item${item.danger ? " danger" : ""}`}
-              onClick={() => {
-                setOpen(false);
-                item.onSelect();
-              }}
-            >
-              {item.label}
-            </button>
-          ))}
+        <div className="menu-list" role="menu" aria-label={label} ref={listRef}>
+          {items.map((item, i) =>
+            item === "separator" ? (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 区切り線は位置で決まる
+              <hr key={i} className="menu-sep" />
+            ) : (
+              <button
+                key={item.label}
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                className={`menu-item${item.danger ? " danger" : ""}`}
+                onClick={() => {
+                  setOpen(false);
+                  item.onSelect();
+                }}
+              >
+                <item.icon />
+                {item.label}
+              </button>
+            ),
+          )}
         </div>
       )}
     </div>

@@ -1,7 +1,8 @@
 // 学習の設定のモーダル。「開始」したときの設定を覚えて学習画面へ
+import { Play } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router";
-import { Modal, submitOnModEnter } from "./Modal";
+import { Modal, ModalFooter, submitOnModEnter } from "./Modal";
 import type { Deck } from "./queries";
 import { inScope, loadPrefs, type Prefs, savePrefs } from "./study";
 
@@ -23,46 +24,82 @@ export function StudyDialog({
   }
 
   return (
-    <Modal onClose={onClose}>
+    <Modal title="学習の設定" subtitle={deck.name} wide onClose={onClose}>
       <form onSubmit={submit} onKeyDown={submitOnModEnter}>
-        <h2>学習の設定</h2>
-        <label>
-          出題範囲
-          <select
-            value={prefs.scope}
-            onChange={(e) =>
-              setPrefs({ ...prefs, scope: e.target.value as Prefs["scope"] })
-            }
-          >
-            <option value="unlearned">未暗記のカードだけ</option>
-            <option value="all">全部</option>
-          </select>
-        </label>
-        <label>
-          出題順
-          <select
-            value={prefs.order}
-            onChange={(e) =>
-              setPrefs({ ...prefs, order: e.target.value as Prefs["order"] })
-            }
-          >
-            <option value="added">追加順</option>
-            <option value="shuffle">シャッフル</option>
-          </select>
-        </label>
-        <p className="muted small">
-          {count ? `${count}枚 出題します` : "出題するカードがありません"}
+        <RadioCards
+          legend="出題範囲"
+          name="scope"
+          value={prefs.scope}
+          options={[
+            ["unlearned", "未暗記のカードだけ"],
+            ["all", "すべてのカード"],
+          ]}
+          onChange={(scope) => setPrefs({ ...prefs, scope })}
+        />
+        <RadioCards
+          legend="出題順"
+          name="order"
+          value={prefs.order}
+          options={[
+            ["added", "追加した順"],
+            ["shuffle", "シャッフル"],
+          ]}
+          onChange={(order) => setPrefs({ ...prefs, order })}
+        />
+        <p className="study-count" aria-live="polite">
+          <span className="muted">出題するカード</span>
+          {count ? (
+            <span>
+              <span className="study-count-num">{count}</span> 枚
+            </span>
+          ) : (
+            <span>出題するカードがありません</span>
+          )}
         </p>
-        <div className="row">
-          <span className="grow" />
+        <ModalFooter hint="で開始">
           <button type="button" className="btn" onClick={onClose}>
             閉じる
           </button>
           <button type="submit" className="btn primary" disabled={!count}>
+            <Play />
             開始
           </button>
-        </div>
+        </ModalFooter>
       </form>
     </Modal>
+  );
+}
+
+// 枠つきのラジオボタンを横に等分して並べる
+function RadioCards<T extends Prefs[keyof Prefs]>({
+  legend,
+  name,
+  value,
+  options,
+  onChange,
+}: {
+  legend: string;
+  name: string;
+  value: T;
+  options: [T, string][];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <fieldset className="radio-cards">
+      <legend>{legend}</legend>
+      <div className="radio-cards-options">
+        {options.map(([v, label]) => (
+          <label key={v} className="radio-card">
+            <input
+              type="radio"
+              name={name}
+              checked={value === v}
+              onChange={() => onChange(v)}
+            />
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }

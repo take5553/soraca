@@ -1,9 +1,11 @@
-// カード管理（/decks/:id）。カードの一覧・追加・編集・削除・暗記済みの切り替え
+// デッキ詳細（/decks/:id）。カードの一覧・追加・編集・削除・暗記済みの切り替え
+import { Check, ChevronLeft, Pencil, Play, Plus, Trash, X } from "lucide-react";
 import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { isNotFound } from "./api";
 import { CardDialog } from "./CardDialog";
-import { Loading } from "./Loading";
+import { ConfirmDeleteDialog } from "./ConfirmDialog";
+import { LoadError, Loading } from "./Loading";
 import { Menu } from "./Menu";
 import { type Card, useDeck, useDeleteCard, useSetLearned } from "./queries";
 import { StudyDialog } from "./StudyDialog";
@@ -18,88 +20,139 @@ export function DeckPage() {
   const remove = useDeleteCard();
   // 開いているモーダル。card が null なら追加
   const [modal, setModal] = useState<
-    { type: "card"; card: Card | null } | { type: "study" } | null
+    | { type: "card"; card: Card | null }
+    | { type: "delete"; card: Card }
+    | { type: "study" }
+    | null
   >(null);
 
   if (isNotFound(deck.error)) return <Navigate to="/" replace />;
-  if (!deck.data) return <Loading error={deck.error} />;
+
+  const back = (
+    <Link className="back-link" to="/">
+      <ChevronLeft />
+      デッキ一覧
+    </Link>
+  );
+  if (!deck.data)
+    return (
+      <>
+        {back}
+        {deck.error && !deck.isFetching ? (
+          <LoadError error={deck.error} onRetry={() => deck.refetch()} />
+        ) : (
+          <Loading />
+        )}
+      </>
+    );
+
   const cards = deck.data.cards.toReversed(); // 新しい順
+  const learned = cards.filter((c) => c.learned).length;
+  const addCard = () => setModal({ type: "card", card: null });
 
   return (
     <>
-      <header className="bar">
-        <Link className="btn" to="/">
-          ← 戻る
-        </Link>
-        <h1>{deck.data.name}</h1>
-        {cards.length > 0 ? (
-          <button
-            type="button"
-            className="btn primary"
-            onClick={() => setModal({ type: "study" })}
-          >
-            学習する
+      {back}
+      <div className="page-head">
+        <div className="page-head-title">
+          <h1>{deck.data.name}</h1>
+          <p className="count muted">
+            {cards.length} 枚{cards.length > 0 && `・暗記済み ${learned} 枚`}
+          </p>
+        </div>
+        <div className="page-head-actions">
+          <button type="button" className="btn" onClick={addCard}>
+            <Plus />
+            カードを追加
           </button>
-        ) : (
-          <span />
-        )}
-      </header>
-
-      <div className="row">
-        <h2 className="grow">
-          カード一覧 <span className="muted">（{cards.length}枚）</span>
-        </h2>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => setModal({ type: "card", card: null })}
-        >
-          ＋ カードを追加
-        </button>
+          {cards.length > 0 && (
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => setModal({ type: "study" })}
+            >
+              <Play />
+              学習を始める
+            </button>
+          )}
+        </div>
       </div>
+
       {cards.length ? (
-        <ul className="cards">
-          {cards.map((c) => (
-            <li key={c.id} className="card-row">
-              <div className="card-text">
-                <div className="line">{oneLine(c.front)}</div>
-                <div className="line muted">{oneLine(c.back)}</div>
-              </div>
-              <span className={`badge ${c.learned ? "learned" : "unlearned"}`}>
-                {c.learned ? "暗記済み" : "未暗記"}
-              </span>
-              <Menu
-                items={[
-                  {
-                    label: c.learned ? "暗記済みを解除" : "暗記済みにする",
-                    onSelect: () =>
-                      setLearned.mutate({ id: c.id, learned: !c.learned }),
-                  },
-                  {
-                    label: "編集",
-                    onSelect: () => setModal({ type: "card", card: c }),
-                  },
-                  {
-                    label: "削除",
-                    danger: true,
-                    onSelect: () => {
-                      if (confirm("このカードを削除しますか？"))
-                        remove.mutate(c.id);
+        <>
+          <div className="list-head caption muted">
+            <span>カード</span>
+            <span>新しい順</span>
+          </div>
+          <ul className="list">
+            {cards.map((c) => (
+              <li key={c.id} className="list-row card-row">
+                <div className="card-text">
+                  <div className="line card-front">{oneLine(c.front)}</div>
+                  <div className="line card-back">{oneLine(c.back)}</div>
+                </div>
+                <span
+                  className={`badge ${c.learned ? "learned" : "unlearned"}`}
+                >
+                  {c.learned ? "暗記済み" : "未暗記"}
+                </span>
+                <Menu
+                  label={`${oneLine(c.front)}の操作`}
+                  items={[
+                    {
+                      label: c.learned ? "暗記済みを外す" : "暗記済みにする",
+                      icon: c.learned ? X : Check,
+                      onSelect: () =>
+                        setLearned.mutate({ id: c.id, learned: !c.learned }),
                     },
-                  },
-                ]}
-              />
-            </li>
-          ))}
-        </ul>
+                    {
+                      label: "編集する",
+                      icon: Pencil,
+                      onSelect: () => setModal({ type: "card", card: c }),
+                    },
+                    "separator",
+                    {
+                      label: "削除する",
+                      icon: Trash,
+                      danger: true,
+                      onSelect: () => setModal({ type: "delete", card: c }),
+                    },
+                  ]}
+                />
+              </li>
+            ))}
+          </ul>
+        </>
       ) : (
-        <p className="empty">カードがまだありません。</p>
+        <div className="empty">
+          <p className="empty-title">まだカードがありません</p>
+          <p className="count muted">
+            表に問題、裏に答えを書いて、カードを追加しましょう。
+          </p>
+          <button type="button" className="btn primary" onClick={addCard}>
+            <Plus />
+            最初のカードを追加
+          </button>
+        </div>
       )}
 
       {modal?.type === "card" && (
         <CardDialog
           deckId={id}
           card={modal.card ?? undefined}
+          onClose={() => setModal(null)}
+        />
+      )}
+      {modal?.type === "delete" && (
+        <ConfirmDeleteDialog
+          title="カードを削除しますか？"
+          target={
+            <span className="confirm-name line">
+              {oneLine(modal.card.front)}
+            </span>
+          }
+          message="このカードを削除します。この操作は取り消せません。"
+          onConfirm={() => remove.mutateAsync(modal.card.id)}
           onClose={() => setModal(null)}
         />
       )}
