@@ -1,9 +1,10 @@
 // 学習（/decks/:id/study）。表 → 裏 → 次の表 … → 「終了！」と進む
+import { ArrowLeft, Check, ChevronLeft, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { isNotFound } from "./api";
 import { CardDialog } from "./CardDialog";
-import { Loading } from "./Loading";
+import { LoadError, Loading } from "./Loading";
 import { useDeck, useSetLearned } from "./queries";
 import { loadPrefs, studyQueue } from "./study";
 
@@ -68,32 +69,54 @@ export function StudyPage() {
   });
 
   if (isNotFound(deck.error)) return <Navigate to="/" replace />;
-  if (!deck.data || !queue) return <Loading error={deck.error} />;
+  if (!deck.data || !queue)
+    return (
+      <main className="page">
+        {deck.error && !deck.isFetching ? (
+          <LoadError error={deck.error} onRetry={() => deck.refetch()} />
+        ) : (
+          <Loading rows={false} />
+        )}
+      </main>
+    );
   if (!n) return <Navigate to={deckPath} replace />;
 
   // 進み具合は表・裏の 1 面ごと（全部で 2N 面、「終了！」で 100%）
   const pct = Math.round(((2 * i + (revealed ? 1 : 0)) / (2 * n)) * 100);
   const verb = done ? "終了" : revealed ? "次へ" : "答えを表示";
+  const progressText = done
+    ? `終了、${pct}%`
+    : `${n}枚中${i + 1}枚目の${revealed ? "裏" : "表"}、${pct}%`;
 
   return (
-    <div className="study">
+    <main className="study">
       <header className="study-bar">
         <Link className="back" to={deckPath} aria-label="中断してデッキに戻る">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M19 12H5M11 6l-6 6 6 6" />
-          </svg>
+          <ArrowLeft size={20} />
           <span className="wide-only">中断してデッキに戻る</span>
         </Link>
         <span className="title">{deck.data.name}</span>
+        {/* 割合は進行バーの aria-valuetext で読むので、画面の数字は読ませない */}
         <span className="pos">
-          {Math.min(i + 1, n)} / {n}
+          <span className="pct" aria-hidden="true">
+            {pct}%
+          </span>
+          <span>
+            {Math.min(i + 1, n)} / {n}
+          </span>
         </span>
       </header>
-      <div className="progress">
-        <div className="progress-bar">
-          <span style={{ width: `${pct}%` }} />
-        </div>
-        <span className="pct">{pct}%</span>
+      {/* 進行バーは全幅（割合は上部の右に出す） */}
+      <div
+        className="progress-bar"
+        role="progressbar"
+        aria-label="学習の進み具合"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+        aria-valuetext={progressText}
+      >
+        <span style={{ width: `${pct}%` }} />
       </div>
       <p className="hint">
         <span className="wide-only">
@@ -101,23 +124,22 @@ export function StudyPage() {
         </span>
         <span className="narrow-only">タップで{verb}</span>
       </p>
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: キー操作は document で受ける */}
-      <div className="face" onClick={forward}>
-        {card ? (revealed ? card.back : card.front) : "終了！"}
+      {/* カードの領域だけをスクロールさせる。編集ボタンはスクロールの外に重ねる */}
+      <div className="face-area">
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: キー操作は document で受ける */}
+        <div className="face" onClick={forward}>
+          <div className="face-text" aria-live="polite">
+            {card ? (revealed ? card.back : card.front) : "終了！"}
+          </div>
+        </div>
         {card && (
           <button
             type="button"
-            className="edit-btn"
-            title="カードを編集"
-            aria-label="カードを編集"
-            onClick={(e) => {
-              e.stopPropagation();
-              setEditing(true);
-            }}
+            className="icon-btn edit-btn"
+            aria-label="このカードを編集"
+            onClick={() => setEditing(true)}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" />
-            </svg>
+            <Pencil size={20} />
           </button>
         )}
       </div>
@@ -128,9 +150,7 @@ export function StudyPage() {
           onClick={backward}
           disabled={i === 0 && !revealed}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M15 6l-6 6 6 6" />
-          </svg>
+          <ChevronLeft />
           戻る <kbd className="wide-only">←</kbd>
         </button>
         <button
@@ -140,15 +160,13 @@ export function StudyPage() {
           aria-pressed={!!card?.learned}
           disabled={done}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 12.5l4.5 4.5L19 7.5" />
-          </svg>
+          <Check />
           暗記済み <kbd className="wide-only">Space</kbd>
         </button>
       </div>
       {editing && card && (
         <CardDialog deckId={id} card={card} onClose={() => setEditing(false)} />
       )}
-    </div>
+    </main>
   );
 }
