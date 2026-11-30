@@ -18,6 +18,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useIsGuest } from "./guest";
 import { Modal, ModalFooter } from "./Modal";
 import { findLearned, type LearnedVars, learnedKey } from "./queries";
 
@@ -97,6 +98,7 @@ const QUIET_RETRIES = 3;
 // 「未送信 N 件」（狭い画面ではアイコンと件数だけ）。押すと一覧を開く。送れなかったもの・
 // 送り直しが 3 回を超えたもの・オフラインで待っているものがあるときだけ出す
 export function UnsentButton() {
+  const guest = useIsGuest();
   const unsent = useUnsent();
   const online = useSyncExternalStore(onlineManager.subscribe, () =>
     onlineManager.isOnline(),
@@ -107,7 +109,8 @@ export function UnsentButton() {
     ({ state }) =>
       state.status === "error" || state.failureCount > QUIET_RETRIES || !online,
   );
-  if (!noticeable) return null;
+  // ゲストには未送信がない（前にログインしていたユーザーの未送信も見せない）
+  if (guest || !noticeable) return null;
   return (
     <button
       type="button"

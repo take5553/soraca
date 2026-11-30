@@ -146,6 +146,16 @@ kbd {
   font-size: var(--text-deck-title);
   font-weight: 600;
 }
+/* ゲストのときアプリ名の横に出す */
+.guest-badge {
+  margin-left: var(--space-8);
+  padding: var(--space-1) var(--space-8);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+}
 .page {
   padding-top: var(--space-24);
   padding-bottom: 48px;
@@ -174,6 +184,16 @@ kbd {
   margin: 0;
   color: var(--danger);
   text-align: center;
+}
+.login-guest {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+  text-align: center;
+}
+.login-guest a {
+  font-weight: 600;
+  color: var(--primary);
 }
 /* ダークテーマでも白地にする */
 .btn.github-btn {

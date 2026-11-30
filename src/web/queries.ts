@@ -8,48 +8,79 @@ import {
 } from "@tanstack/react-query";
 import { ApiError, call, client } from "./api";
 import { authClient } from "./auth";
+import { guestApi, useIsGuest } from "./guest";
 
-export const useDecks = () =>
-  useQuery({
-    queryKey: ["decks"],
-    queryFn: () => call(client.decks.$get()),
+// ゲスト（guest.ts）はサーバーの代わりに sessionStorage を読み書きする。キャッシュがログイン中のユーザーの
+// データと混ざらないよう、キーの先頭に "guest" を付ける
+const keyFor = (guest: boolean, key: unknown[]) =>
+  guest ? ["guest", ...key] : key;
+
+export const useDecks = () => {
+  const guest = useIsGuest();
+  return useQuery({
+    queryKey: keyFor(guest, ["decks"]),
+    queryFn: guest ? guestApi.listDecks : () => call(client.decks.$get()),
   });
+};
 
-export const useDeck = (id: string) =>
-  useQuery({
-    queryKey: ["deck", id],
-    queryFn: () => call(client.decks[":id"].$get({ param: { id } })),
+export const useDeck = (id: string) => {
+  const guest = useIsGuest();
+  return useQuery({
+    queryKey: keyFor(guest, ["deck", id]),
+    queryFn: guest
+      ? () => guestApi.getDeck(id)
+      : () => call(client.decks[":id"].$get({ param: { id } })),
     retry: false, // 見つからない（404）ときに何度も問い合わせない
   });
+};
 
 export type Deck = NonNullable<ReturnType<typeof useDeck>["data"]>;
 export type Card = Deck["cards"][number];
 
-export const useCreateDeck = () =>
-  useMutation({
-    mutationFn: (name: string) => call(client.decks.$post({ json: { name } })),
+export const useCreateDeck = () => {
+  const guest = useIsGuest();
+  return useMutation({
+    mutationFn: guest
+      ? guestApi.createDeck
+      : (name: string) => call(client.decks.$post({ json: { name } })),
   });
+};
 
-export const useRenameDeck = () =>
-  useMutation({
+export const useRenameDeck = () => {
+  const guest = useIsGuest();
+  return useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) =>
-      call(client.decks[":id"].$patch({ param: { id }, json: { name } })),
+      guest
+        ? guestApi.renameDeck(id, name)
+        : call(client.decks[":id"].$patch({ param: { id }, json: { name } })),
   });
+};
 
-export const useDeleteDeck = () =>
-  useMutation({
+export const useDeleteDeck = () => {
+  const guest = useIsGuest();
+  return useMutation({
     mutationFn: (id: string) =>
-      call(client.decks[":id"].$delete({ param: { id } })),
+      guest
+        ? guestApi.deleteDeck(id)
+        : call(client.decks[":id"].$delete({ param: { id } })),
   });
+};
 
-export const useAddCard = (deckId: string) =>
-  useMutation({
+export const useAddCard = (deckId: string) => {
+  const guest = useIsGuest();
+  return useMutation({
     mutationFn: (json: { front: string; back: string }) =>
-      call(client.decks[":id"].cards.$post({ param: { id: deckId }, json })),
+      guest
+        ? guestApi.addCard(deckId, json)
+        : call(
+            client.decks[":id"].cards.$post({ param: { id: deckId }, json }),
+          ),
   });
+};
 
-export const useUpdateCard = () =>
-  useMutation({
+export const useUpdateCard = () => {
+  const guest = useIsGuest();
+  return useMutation({
     mutationFn: ({
       id,
       ...json
@@ -57,14 +88,22 @@ export const useUpdateCard = () =>
       id: string;
       front: string;
       back: string;
-    }) => call(client.cards[":id"].$patch({ param: { id }, json })),
+    }) =>
+      guest
+        ? guestApi.updateCard(id, json)
+        : call(client.cards[":id"].$patch({ param: { id }, json })),
   });
+};
 
-export const useDeleteCard = () =>
-  useMutation({
+export const useDeleteCard = () => {
+  const guest = useIsGuest();
+  return useMutation({
     mutationFn: (id: string) =>
-      call(client.cards[":id"].$delete({ param: { id } })),
+      guest
+        ? guestApi.deleteCard(id)
+        : call(client.cards[":id"].$delete({ param: { id } })),
   });
+};
 
 // 暗記済みの切り替え（docs/adr/0007）。画面にはすぐ反映し、送信は裏で 1 件ずつ順番に行う。
 // 通信エラー・5xx は最大 10 回送り直し、オフラインの間は待つ。送れなかったものは「未送信」として
@@ -135,18 +174,27 @@ export const findLearned = (
     LearnedVars
   >[];
 
+// ゲストはすぐ保存できるので、送り直し・未送信の仕組みを通さない（未送信は localStorage に残り、
+// あとでログイン中のユーザーとして送られうるため）
 export function useSetLearned() {
+  const guest = useIsGuest();
   const userId = authClient.useSession().data?.user.id ?? "";
   const { mutate } = useMutation<void, Error, LearnedVars>({
     mutationKey: learnedKey,
   });
+  const { mutate: mutateGuest } = useMutation({
+    mutationFn: ({ id, learned }: { id: string; learned: boolean }) =>
+      guestApi.updateCard(id, { learned }),
+  });
   return (deck: { id: string; name: string }, card: Card, learned: boolean) =>
-    mutate({
-      userId,
-      id: card.id,
-      learned,
-      deckId: deck.id,
-      deckName: deck.name,
-      front: card.front,
-    });
+    guest
+      ? mutateGuest({ id: card.id, learned })
+      : mutate({
+          userId,
+          id: card.id,
+          learned,
+          deckId: deck.id,
+          deckName: deck.name,
+          front: card.front,
+        });
 }

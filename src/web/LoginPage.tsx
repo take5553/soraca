@@ -1,6 +1,8 @@
-// ログイン画面（/login）。ナビゲーションバーなしで、中央のパネルにアプリ名と「GitHub でログイン」を置く
+// ログイン画面（/login）。ナビゲーションバーなしで、中央のパネルにアプリ名と「GitHub でログイン」、
+// その下に「ゲストで試す」を置く
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { authClient } from "./auth";
 
 export function LoginPage() {
@@ -58,6 +60,12 @@ export function LoginPage() {
           {pending ? <LoaderCircle className="spin" /> : <GitHubMark />}
           GitHub でログイン
         </button>
+        <p className="login-guest">
+          <Link to="/guest">ゲストで試す</Link>
+          <span className="caption muted">
+            ログインなしでサンプルのデッキを試せます。データはタブを閉じると消えます。
+          </span>
+        </p>
       </div>
     </main>
   );
