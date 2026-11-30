@@ -1,4 +1,4 @@
-/* トップページ（LandingPage.tsx）。デザインは docs/design/20261130-LP（PC・SP）。
+/* トップページ（LandingPage.tsx）。
    幅 960px 以下で 1 列に、560px（bp-compact）以下でスマホの組み方にする */
 .lp {
   /* 本文の色（fg と muted の間） */

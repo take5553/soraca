@@ -1,4 +1,4 @@
-// トップページ（/）。ログインなしで開ける。デザインは docs/design/20261130-LP（PC・SP）
+// トップページ（/）。ログインなしで開ける
 import {
   ArrowLeft,
   ArrowRight,
