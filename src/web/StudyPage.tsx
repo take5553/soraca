@@ -7,11 +7,12 @@ import { CardDialog } from "./CardDialog";
 import { LoadError, Loading } from "./Loading";
 import { useDeck, useSetLearned } from "./queries";
 import { loadPrefs, studyQueue } from "./study";
+import { UnsentButton } from "./Unsent";
 
 export function StudyPage() {
   const { id = "" } = useParams();
   const deck = useDeck(id);
-  const setLearned = useSetLearned(id);
+  const setLearned = useSetLearned();
   const navigate = useNavigate();
   // 出題する順のカード ID。画面を開いたときに 1 度だけ作る
   const [queue, setQueue] = useState<string[] | null>(null);
@@ -45,14 +46,15 @@ export function StudyPage() {
   }
 
   function toggleLearned() {
-    if (card) setLearned.mutate({ id: card.id, learned: !card.learned });
+    if (card && deck.data) setLearned(deck.data, card, !card.learned);
   }
 
   // キー操作: Enter・→ = 進む、← = 戻る、スペース = 暗記済みの切り替え。
-  // 読み込み中・編集のモーダルを開いている間・入力欄にフォーカスがあるときは効かない
+  // 読み込み中・モーダル（編集・未送信の一覧）を開いている間・入力欄にフォーカスがあるときは効かない
   useEffect(() => {
-    if (editing || !n) return;
+    if (!n) return;
     const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
       if ((e.target as Element).closest?.("input, textarea, select")) return;
       const action = {
         Enter: forward,
@@ -98,6 +100,7 @@ export function StudyPage() {
         <span className="title">{deck.data.name}</span>
         {/* 割合は進行バーの aria-valuetext で読むので、画面の数字は読ませない */}
         <span className="pos">
+          <UnsentButton />
           <span className="pct" aria-hidden="true">
             {pct}%
           </span>

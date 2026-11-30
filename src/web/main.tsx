@@ -1,33 +1,71 @@
+import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import {
   MutationCache,
+  matchMutation,
   QueryClient,
-  QueryClientProvider,
 } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { LucideProvider } from "lucide-react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./App";
+import { learnedKey, setLearnedDefaults } from "./queries";
 import "./style.css";
 
-// 変更が終わったら（成功しても失敗しても）すべてのクエリを読み直す。保存に失敗したら知らせる
+const isLearned = (m: Parameters<typeof matchMutation>[1]) =>
+  matchMutation({ mutationKey: learnedKey }, m);
+
+// 変更が終わったら（成功しても失敗しても）すべてのクエリを読み直す。保存に失敗したら知らせる。
+// 暗記済みの切り替えは知らせず未送信の一覧に残し（Unsent.tsx）、読み直しは後ろに続きがなくなってから
+// にする（途中で読み直すと、まだ送っていない切り替えが画面から一時的に消える）
 const queryClient: QueryClient = new QueryClient({
   mutationCache: new MutationCache({
-    onError: (e) => alert(`保存に失敗しました: ${e.message}`),
-    onSettled: () => queryClient.invalidateQueries(),
+    onError: (e, _vars, _context, m) => {
+      if (!isLearned(m)) alert(`保存に失敗しました: ${e.message}`);
+    },
+    onSettled: (_data, _error, _vars, _context, m) => {
+      if (
+        isLearned(m) &&
+        queryClient.isMutating({ mutationKey: learnedKey }) > 1
+      )
+        return;
+      return queryClient.invalidateQueries();
+    },
   }),
 });
+setLearnedDefaults(queryClient);
+
+// 未送信の暗記済みの切り替えだけを localStorage に残す（クエリのデータは残さない）。
+// 復元したものはログインを確かめてから送り直す（Unsent.tsx）
+const persistOptions = {
+  persister: createAsyncStoragePersister({
+    storage: window.localStorage,
+    key: "anki3:unsent",
+    throttleTime: 0, // 押した直後に閉じても残るように
+  }),
+  maxAge: Number.POSITIVE_INFINITY,
+  dehydrateOptions: {
+    shouldDehydrateQuery: () => false,
+    shouldDehydrateMutation: (m: Parameters<typeof isLearned>[0]) =>
+      isLearned(m) &&
+      (m.state.status === "pending" || m.state.status === "error"),
+  },
+};
 
 // biome-ignore lint/style/noNonNullAssertion: index.html に必ずある
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={persistOptions}
+    >
       <BrowserRouter>
         {/* アイコンの既定（デザインシステムの icon-sm・icon-stroke） */}
         <LucideProvider size={18} strokeWidth={2.5}>
           <App />
         </LucideProvider>
       </BrowserRouter>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   </StrictMode>,
 );
