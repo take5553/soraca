@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { authClient } from "./auth";
 import { exportBackup, importBackup } from "./backup";
 import { Menu } from "./Menu";
+import { findLearned } from "./queries";
 import { UnsentButton } from "./Unsent";
 
 export function AppHeader() {
@@ -55,7 +56,19 @@ function AppMenu() {
           {
             label: "ログアウト",
             icon: LogOut,
-            onSelect: () => authClient.signOut(),
+            onSelect: () => {
+              // 未送信は端末に残るので、別のユーザーに見せないよう消す
+              const unsent = findLearned(queryClient).length;
+              if (
+                unsent &&
+                !confirm(
+                  `未送信の変更が ${unsent} 件あります。ログアウトすると破棄されます。ログアウトしますか？`,
+                )
+              )
+                return;
+              queryClient.getMutationCache().clear();
+              authClient.signOut();
+            },
           },
         ]}
       />

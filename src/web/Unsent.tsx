@@ -13,6 +13,7 @@ import {
   type ReactNode,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { Modal, ModalFooter } from "./Modal";
@@ -40,18 +41,33 @@ function useUnsent(): Unsent[] {
 
 const OpenUnsent = createContext(() => {});
 
-export function UnsentProvider({ children }: { children: ReactNode }) {
+// ログイン中だけ置く（App.tsx）
+export function UnsentProvider({
+  userId,
+  children,
+}: {
+  userId: string;
+  children: ReactNode;
+}) {
+  const queryClient = useQueryClient();
   const unsent = useUnsent();
   const restoring = useIsRestoring();
   const [open, setOpen] = useState(false);
-  const [launched, setLaunched] = useState(false);
+  const launched = useRef(false);
   const hasUnsent = unsent.length > 0;
 
-  // 起動したときに前回の未送信が残っていれば一覧を開く
-  if (!restoring && !launched) {
-    setLaunched(true);
-    if (hasUnsent) setOpen(true);
-  }
+  // 起動して前回の未送信を復元したら、別のユーザーのものは捨て、送信中だったものを送り直す。
+  // 残っていれば一覧を開く
+  useEffect(() => {
+    if (restoring || launched.current) return;
+    launched.current = true;
+    for (const m of findLearned(queryClient))
+      if (m.state.variables?.userId !== userId)
+        queryClient.getMutationCache().remove(m);
+    if (findLearned(queryClient).length) setOpen(true);
+    for (const m of findLearned(queryClient, "pending"))
+      m.continue().catch(() => {});
+  }, [restoring, userId, queryClient]);
 
   // 未送信があればページを離れる前にブラウザの確認を出す。確認の文言はブラウザが決めるので、
   // 留まったときにすぐ選べるよう一覧を開いておく

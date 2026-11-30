@@ -10,7 +10,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./App";
-import { findLearned, learnedKey, setLearnedDefaults } from "./queries";
+import { learnedKey, setLearnedDefaults } from "./queries";
 import "./style.css";
 
 const isLearned = (m: Parameters<typeof matchMutation>[1]) =>
@@ -36,7 +36,8 @@ const queryClient: QueryClient = new QueryClient({
 });
 setLearnedDefaults(queryClient);
 
-// 未送信の暗記済みの切り替えだけを localStorage に残す（クエリのデータは残さない）
+// 未送信の暗記済みの切り替えだけを localStorage に残す（クエリのデータは残さない）。
+// 復元したものはログインを確かめてから送り直す（Unsent.tsx）
 const persistOptions = {
   persister: createAsyncStoragePersister({
     storage: window.localStorage,
@@ -52,19 +53,12 @@ const persistOptions = {
   },
 };
 
-// 復元した送信中のものを送り直す（送れなかったものは一覧で選ぶまでそのまま）
-function resumeLearned() {
-  for (const m of findLearned(queryClient, "pending"))
-    m.continue().catch(() => {});
-}
-
 // biome-ignore lint/style/noNonNullAssertion: index.html に必ずある
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <PersistQueryClientProvider
       client={queryClient}
       persistOptions={persistOptions}
-      onSuccess={resumeLearned}
     >
       <BrowserRouter>
         {/* アイコンの既定（デザインシステムの icon-sm・icon-stroke） */}

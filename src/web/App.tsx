@@ -26,7 +26,7 @@ export function App() {
       </Routes>
     );
   return (
-    <UnsentProvider>
+    <UnsentProvider userId={session.data.user.id}>
       <Routes>
         <Route element={<PageLayout />}>
           <Route path="/" element={<DeckList />} />

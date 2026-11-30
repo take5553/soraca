@@ -7,6 +7,7 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { ApiError, call, client } from "./api";
+import { authClient } from "./auth";
 
 export const useDecks = () =>
   useQuery({
@@ -70,8 +71,10 @@ export const useDeleteCard = () =>
 // 残し（Unsent.tsx）、ページを閉じても localStorage に残す（main.tsx）
 export const learnedKey = ["learned"];
 
-// 未送信の一覧に出すため、デッキ名とカードの表も持たせる
+// 未送信の一覧に出すため、デッキ名とカードの表も持たせる。userId は端末に残した未送信を
+// 別のユーザーに見せないため（Unsent.tsx）
 export type LearnedVars = {
+  userId: string;
   id: string;
   learned: boolean;
   deckId: string;
@@ -133,11 +136,13 @@ export const findLearned = (
   >[];
 
 export function useSetLearned() {
+  const userId = authClient.useSession().data?.user.id ?? "";
   const { mutate } = useMutation<void, Error, LearnedVars>({
     mutationKey: learnedKey,
   });
   return (deck: { id: string; name: string }, card: Card, learned: boolean) =>
     mutate({
+      userId,
       id: card.id,
       learned,
       deckId: deck.id,

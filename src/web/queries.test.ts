@@ -41,6 +41,7 @@ function newClient() {
 }
 
 const vars = (id: string, learned = true): LearnedVars => ({
+  userId: "u",
   id,
   learned,
   deckId: "d",
