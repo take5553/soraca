@@ -185,19 +185,21 @@ kbd {
   color: var(--danger);
   text-align: center;
 }
+/* 「GitHub でログイン」と「ゲストで試す」は同じ幅にする */
+.btn.login-btn {
+  min-width: var(--size-button-min);
+}
 .login-guest {
   display: grid;
-  gap: var(--space-6);
-  margin: 0;
+  justify-items: center;
+  gap: var(--space-8);
   text-align: center;
 }
-.login-guest a {
-  font-weight: 600;
-  color: var(--primary);
+.login-guest p {
+  margin: 0;
 }
 /* ダークテーマでも白地にする */
 .btn.github-btn {
-  min-width: var(--size-button-min);
   color: #1f2328;
   background: #ffffff;
   border-color: #d1d9e0;
