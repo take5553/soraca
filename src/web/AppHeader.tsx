@@ -1,17 +1,21 @@
-// 画面上部のバー。左にアプリ名、右に「…」メニュー（バックアップの保存・復元、ログアウト）
+// 画面上部のバー。左にアプリ名、右に未送信の件数（あれば）と「…」メニュー（バックアップの保存・復元、ログアウト）
 import { useQueryClient } from "@tanstack/react-query";
 import { Download, LogOut, Upload } from "lucide-react";
 import { useRef } from "react";
 import { authClient } from "./auth";
 import { exportBackup, importBackup } from "./backup";
 import { Menu } from "./Menu";
+import { UnsentButton } from "./Unsent";
 
 export function AppHeader() {
   return (
     <header className="app-bar">
       <div className="app-bar-inner">
         <span className="app-name">暗記カード</span>
-        <AppMenu />
+        <div className="app-bar-actions">
+          <UnsentButton />
+          <AppMenu />
+        </div>
       </div>
     </header>
   );

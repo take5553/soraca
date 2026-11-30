@@ -871,6 +871,58 @@ kbd {
   border-color: transparent;
 }
 
+/* 未送信（ヘッダー・学習画面の上部の件数と、一覧のモーダル） */
+.app-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.unsent-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: var(--size-touch-min);
+  padding: 0 var(--space-10);
+  font: inherit;
+  font-size: var(--text-count);
+  font-weight: 600;
+  color: var(--danger);
+  background: none;
+  border: none;
+  border-radius: var(--radius-md);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.unsent-btn:hover {
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+}
+.unsent-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+  max-height: 50dvh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.unsent-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-10) var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.unsent-text {
+  flex: 1;
+  min-width: 0;
+}
+.unsent-actions {
+  display: flex;
+  gap: var(--space-8);
+}
+
 /* スマホ（bp-compact 以下、またはタッチ端末） */
 .narrow-only {
   display: none;

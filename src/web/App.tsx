@@ -6,6 +6,7 @@ import { DeckPage } from "./DeckPage";
 import { Loading } from "./Loading";
 import { LoginPage } from "./LoginPage";
 import { StudyPage } from "./StudyPage";
+import { UnsentProvider } from "./Unsent";
 
 export function App() {
   const session = authClient.useSession();
@@ -25,14 +26,16 @@ export function App() {
       </Routes>
     );
   return (
-    <Routes>
-      <Route element={<PageLayout />}>
-        <Route path="/" element={<DeckList />} />
-        <Route path="/decks/:id" element={<DeckPage />} />
-      </Route>
-      <Route path="/decks/:id/study" element={<StudyPage />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <UnsentProvider>
+      <Routes>
+        <Route element={<PageLayout />}>
+          <Route path="/" element={<DeckList />} />
+          <Route path="/decks/:id" element={<DeckPage />} />
+        </Route>
+        <Route path="/decks/:id/study" element={<StudyPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </UnsentProvider>
   );
 }
 

@@ -16,7 +16,7 @@ const oneLine = (s: string) => s.replace(/\r?\n/g, " ");
 export function DeckPage() {
   const { id = "" } = useParams();
   const deck = useDeck(id);
-  const setLearned = useSetLearned(id);
+  const setLearned = useSetLearned();
   const remove = useDeleteCard();
   // 開いているモーダル。card が null なら追加
   const [modal, setModal] = useState<
@@ -102,8 +102,7 @@ export function DeckPage() {
                     {
                       label: c.learned ? "暗記済みを外す" : "暗記済みにする",
                       icon: c.learned ? X : Check,
-                      onSelect: () =>
-                        setLearned.mutate({ id: c.id, learned: !c.learned }),
+                      onSelect: () => setLearned(deck.data, c, !c.learned),
                     },
                     {
                       label: "編集する",

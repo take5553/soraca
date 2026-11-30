@@ -1,0 +1,207 @@
+// 未送信の暗記済みの切り替え（docs/adr/0007）。件数の表示・一覧のモーダル（再送信・破棄）・
+// ページを離れるときの確認。起動したときに前回の未送信が残っていれば一覧を開く
+import {
+  type MutationState,
+  useIsRestoring,
+  useMutation,
+  useMutationState,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { CloudAlert } from "lucide-react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { Modal, ModalFooter } from "./Modal";
+import { findLearned, type LearnedVars, learnedKey } from "./queries";
+
+type Unsent = {
+  id: number;
+  state: MutationState<void, Error, LearnedVars>;
+};
+
+// 送信中（送り直し中・順番待ち・オフラインで待機中を含む）と、送れなかったもの
+function useUnsent(): Unsent[] {
+  return useMutationState({
+    filters: {
+      mutationKey: learnedKey,
+      predicate: (m) =>
+        m.state.status === "pending" || m.state.status === "error",
+    },
+    select: (m) => ({
+      id: m.mutationId,
+      state: m.state as Unsent["state"],
+    }),
+  });
+}
+
+const OpenUnsent = createContext(() => {});
+
+export function UnsentProvider({ children }: { children: ReactNode }) {
+  const unsent = useUnsent();
+  const restoring = useIsRestoring();
+  const [open, setOpen] = useState(false);
+  const [launched, setLaunched] = useState(false);
+  const hasUnsent = unsent.length > 0;
+
+  // 起動したときに前回の未送信が残っていれば一覧を開く
+  if (!restoring && !launched) {
+    setLaunched(true);
+    if (hasUnsent) setOpen(true);
+  }
+
+  // 未送信があればページを離れる前にブラウザの確認を出す。確認の文言はブラウザが決めるので、
+  // 留まったときにすぐ選べるよう一覧を開いておく
+  useEffect(() => {
+    if (!hasUnsent) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      setOpen(true);
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [hasUnsent]);
+
+  return (
+    <OpenUnsent value={() => setOpen(true)}>
+      {children}
+      {open && <UnsentDialog onClose={() => setOpen(false)} />}
+    </OpenUnsent>
+  );
+}
+
+// 「未送信 N 件」（狭い画面ではアイコンと件数だけ）。押すと一覧を開く。未送信がなければ出さない
+export function UnsentButton() {
+  const count = useUnsent().length;
+  const open = useContext(OpenUnsent);
+  if (!count) return null;
+  return (
+    <button
+      type="button"
+      className="unsent-btn"
+      aria-label={`未送信 ${count} 件`}
+      onClick={open}
+    >
+      <CloudAlert />
+      <span className="wide-only">未送信</span>
+      {count}
+      <span className="wide-only">件</span>
+    </button>
+  );
+}
+
+function UnsentDialog({ onClose }: { onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const unsent = useUnsent();
+  const { mutate } = useMutation<void, Error, LearnedVars>({
+    mutationKey: learnedKey,
+  });
+  const failed = unsent.filter((u) => u.state.status === "error");
+
+  // 送り直す（同じカードの未送信は queries.ts の onMutate が新しい切り替えで置き換える）
+  const resend = (items: Unsent[]) => {
+    for (const u of items) if (u.state.variables) mutate(u.state.variables);
+  };
+
+  // 捨てて、画面をサーバーの状態に合わせる
+  const discard = (items: Unsent[]) => {
+    const ids = new Set(items.map((u) => u.id));
+    for (const m of findLearned(queryClient, "error"))
+      if (ids.has(m.mutationId)) queryClient.getMutationCache().remove(m);
+    queryClient.invalidateQueries();
+  };
+
+  return (
+    <Modal
+      title="未送信の変更"
+      subtitle="暗記済みの切り替えのうち、サーバーにまだ保存できていないものです。"
+      wide
+      onClose={onClose}
+    >
+      {unsent.length ? (
+        <ul className="unsent-list">
+          {unsent.map((u) => (
+            <UnsentRow
+              key={u.id}
+              item={u}
+              onResend={() => resend([u])}
+              onDiscard={() => discard([u])}
+            />
+          ))}
+        </ul>
+      ) : (
+        <p className="count muted">未送信の変更はありません。</p>
+      )}
+      <ModalFooter>
+        {failed.length > 1 && (
+          <>
+            <button
+              type="button"
+              className="btn danger"
+              onClick={() => discard(failed)}
+            >
+              すべて破棄
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => resend(failed)}
+            >
+              すべて再送信
+            </button>
+          </>
+        )}
+        <button type="button" className="btn primary" onClick={onClose}>
+          閉じる
+        </button>
+      </ModalFooter>
+    </Modal>
+  );
+}
+
+function UnsentRow({
+  item: { state },
+  onResend,
+  onDiscard,
+}: {
+  item: Unsent;
+  onResend: () => void;
+  onDiscard: () => void;
+}) {
+  const v = state.variables;
+  if (!v) return null;
+  const status =
+    state.status === "error"
+      ? `送信できませんでした（${state.error?.message}）`
+      : state.failureCount > 0
+        ? `送り直しています（${state.failureCount} / 10 回）`
+        : "送信中";
+  return (
+    <li className="unsent-row">
+      <div className="unsent-text">
+        <div className="line">{v.front.replace(/\r?\n/g, " ")}</div>
+        <div className="caption muted line">
+          {v.deckName}・{v.learned ? "暗記済みにする" : "暗記済みを外す"}
+        </div>
+        <div
+          className={`caption ${state.status === "error" ? "danger" : "muted"}`}
+        >
+          {status}
+        </div>
+      </div>
+      {state.status === "error" && (
+        <div className="unsent-actions">
+          <button type="button" className="btn danger" onClick={onDiscard}>
+            破棄
+          </button>
+          <button type="button" className="btn" onClick={onResend}>
+            再送信
+          </button>
+        </div>
+      )}
+    </li>
+  );
+}

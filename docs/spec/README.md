@@ -27,7 +27,7 @@ URL のパスで画面を切り替える（React Router。`src/web/App.tsx`）�
 
 デザインシステムは `docs/design/20261129-flashcard-design-system-v2.md`、デッキ一覧・デッキ詳細・モーダルのデザインは `docs/design/20261129-deck-screens-spec.md`。色・文字・余白・角丸などのトークンは `src/web/style.css` の先頭に CSS 変数で置く。アイコンは lucide-react（既定で 18px・線幅 2.5。`src/web/main.tsx`）。
 
-デッキ一覧・デッキ詳細は共通の枠（`src/web/App.tsx` の `PageLayout`）で、上部にヘッダー（左にアプリ名、右に「…」メニュー：バックアップを保存（JSON）・バックアップから元に戻す・ログアウト）。学習画面はヘッダーなしの全画面。
+デッキ一覧・デッキ詳細は共通の枠（`src/web/App.tsx` の `PageLayout`）で、上部にヘッダー（左にアプリ名、右に未送信の件数（あれば。[data.md](data.md) の「未送信」）と「…」メニュー：バックアップを保存（JSON）・バックアップから元に戻す・ログアウト）。学習画面はヘッダーなしの全画面。
 
 - 読み込み中は「読み込み中…」と行の形の仮の枠を 3 つ出す。読み込めなければ理由と「再読み込み」ボタンを出す。
 - 削除の確認・デッキ名の入力・カードの入力・学習の設定は `<dialog>` のモーダル（`src/web/Modal.tsx`）。Ctrl/⌘ + Enter で確定できるモーダルには、PC だけ左下に案内を出す。

@@ -1,6 +1,12 @@
 // サーバーのデータ（TanStack Query）。変更が終わると main.tsx の MutationCache がすべてのクエリを読み直す
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { call, client } from "./api";
+import {
+  type Mutation,
+  matchMutation,
+  type QueryClient,
+  useMutation,
+  useQuery,
+} from "@tanstack/react-query";
+import { ApiError, call, client } from "./api";
 
 export const useDecks = () =>
   useQuery({
@@ -59,23 +65,83 @@ export const useDeleteCard = () =>
       call(client.cards[":id"].$delete({ param: { id } })),
   });
 
-// 暗記済みの切り替えは画面にすぐ反映する（学習中に続けて押しても今の状態から切り替える）
-export function useSetLearned(deckId: string) {
-  const queryClient = useQueryClient();
-  const key = ["deck", deckId];
-  return useMutation({
-    mutationFn: ({ id, learned }: { id: string; learned: boolean }) =>
+// 暗記済みの切り替え（docs/adr/0007）。画面にはすぐ反映し、送信は裏で 1 件ずつ順番に行う。
+// 通信エラー・5xx は最大 10 回送り直し、オフラインの間は待つ。送れなかったものは「未送信」として
+// 残し（Unsent.tsx）、ページを閉じても localStorage に残す（main.tsx）
+export const learnedKey = ["learned"];
+
+// 未送信の一覧に出すため、デッキ名とカードの表も持たせる
+export type LearnedVars = {
+  id: string;
+  learned: boolean;
+  deckId: string;
+  deckName: string;
+  front: string;
+};
+
+// 復元した未送信も同じ設定で送れるよう、QueryClient に登録する
+export function setLearnedDefaults(queryClient: QueryClient) {
+  // 送れたものは消す（送れなかったものを残すため gcTime を無限にしている）
+  queryClient.getMutationCache().subscribe((e) => {
+    if (
+      e.type === "updated" &&
+      e.action.type === "success" &&
+      matchMutation({ mutationKey: learnedKey }, e.mutation)
+    )
+      queryClient.getMutationCache().remove(e.mutation);
+  });
+  queryClient.setMutationDefaults<void, Error, LearnedVars>(learnedKey, {
+    mutationFn: ({ id, learned }) =>
       call(client.cards[":id"].$patch({ param: { id }, json: { learned } })),
-    onMutate: async ({ id, learned }) => {
+    scope: { id: "learned" },
+    gcTime: Number.POSITIVE_INFINITY, // 送れなかったものを一覧で再送信・破棄を選ぶまで残す
+    // 4xx は送り直しても変わらないので諦める
+    retry: (count, e) =>
+      count < 10 &&
+      !(e instanceof ApiError && e.status !== undefined && e.status < 500),
+    onMutate: async (vars) => {
+      // 同じカードの未送信は新しい切り替えで置き換える
+      for (const m of findLearned(queryClient, "error"))
+        if (m.state.variables?.id === vars.id)
+          queryClient.getMutationCache().remove(m);
+      const key = ["deck", vars.deckId];
       await queryClient.cancelQueries({ queryKey: key });
       queryClient.setQueryData<Deck>(
         key,
         (deck) =>
           deck && {
             ...deck,
-            cards: deck.cards.map((c) => (c.id === id ? { ...c, learned } : c)),
+            cards: deck.cards.map((c) =>
+              c.id === vars.id ? { ...c, learned: vars.learned } : c,
+            ),
           },
       );
     },
   });
+}
+
+export const findLearned = (
+  queryClient: QueryClient,
+  status?: "pending" | "error",
+) =>
+  queryClient
+    .getMutationCache()
+    .findAll({ mutationKey: learnedKey, status }) as Mutation<
+    void,
+    Error,
+    LearnedVars
+  >[];
+
+export function useSetLearned() {
+  const { mutate } = useMutation<void, Error, LearnedVars>({
+    mutationKey: learnedKey,
+  });
+  return (deck: { id: string; name: string }, card: Card, learned: boolean) =>
+    mutate({
+      id: card.id,
+      learned,
+      deckId: deck.id,
+      deckName: deck.name,
+      front: card.front,
+    });
 }
