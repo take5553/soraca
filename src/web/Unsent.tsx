@@ -2,6 +2,7 @@
 // ページを離れるときの確認。起動したときに前回の未送信が残っていれば一覧を開く
 import {
   type MutationState,
+  onlineManager,
   useIsRestoring,
   useMutation,
   useMutationState,
@@ -15,6 +16,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { Modal, ModalFooter } from "./Modal";
 import { findLearned, type LearnedVars, learnedKey } from "./queries";
@@ -89,11 +91,23 @@ export function UnsentProvider({
   );
 }
 
-// 「未送信 N 件」（狭い画面ではアイコンと件数だけ）。押すと一覧を開く。未送信がなければ出さない
+// 送り直しがこの回数までなら件数を出さない（通信が良ければすぐ送れるので、毎回出すと煩わしい）
+const QUIET_RETRIES = 3;
+
+// 「未送信 N 件」（狭い画面ではアイコンと件数だけ）。押すと一覧を開く。送れなかったもの・
+// 送り直しが 3 回を超えたもの・オフラインで待っているものがあるときだけ出す
 export function UnsentButton() {
-  const count = useUnsent().length;
+  const unsent = useUnsent();
+  const online = useSyncExternalStore(onlineManager.subscribe, () =>
+    onlineManager.isOnline(),
+  );
   const open = useContext(OpenUnsent);
-  if (!count) return null;
+  const count = unsent.length;
+  const noticeable = unsent.some(
+    ({ state }) =>
+      state.status === "error" || state.failureCount > QUIET_RETRIES || !online,
+  );
+  if (!noticeable) return null;
   return (
     <button
       type="button"
