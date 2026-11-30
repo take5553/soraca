@@ -78,4 +78,4 @@ docs/spec/          機能ごとの仕様
 docs/adr/           設計判断の記録
 ```
 
-画面のパス: `/`（デッキ一覧）・`/decks/<id>`（カード管理）・`/decks/<id>/study`（学習）。
+画面のパス: `/`（トップページ）・`/login`（ログイン）・`/decks`（デッキ一覧）・`/decks/<id>`（カード管理）・`/decks/<id>/study`（学習）。

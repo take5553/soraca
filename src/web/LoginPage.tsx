@@ -27,7 +27,7 @@ export function LoginPage() {
     try {
       const { error } = await authClient.signIn.social({
         provider: "github",
-        callbackURL: "/",
+        callbackURL: "/decks",
         errorCallbackURL: "/login",
       });
       if (error) throw new Error(error.message ?? error.statusText);

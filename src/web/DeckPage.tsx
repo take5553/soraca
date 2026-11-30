@@ -26,10 +26,10 @@ export function DeckPage() {
     | null
   >(null);
 
-  if (isNotFound(deck.error)) return <Navigate to="/" replace />;
+  if (isNotFound(deck.error)) return <Navigate to="/decks" replace />;
 
   const back = (
-    <Link className="back-link" to="/">
+    <Link className="back-link" to="/decks">
       <ChevronLeft />
       デッキ一覧
     </Link>
