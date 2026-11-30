@@ -189,6 +189,13 @@ kbd {
 .btn.login-btn {
   min-width: var(--size-button-min);
 }
+/* ログインの方法と「ゲストで試す」の区切り。パネルの間隔（24px）に上下 8px ずつ足す */
+.login-sep {
+  align-self: stretch;
+  margin: var(--space-8) 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
 .login-guest {
   display: grid;
   justify-items: center;
