@@ -108,12 +108,15 @@ export function LandingPage() {
               </p>
               <div className="lp-hero-actions">
                 <StartButton />
+                <Link className="btn lp-btn" to="/guest">
+                  ゲストで試す
+                </Link>
                 <a className="btn lp-btn" href="#howto">
                   使い方を見る
                 </a>
               </div>
               <p className="lp-note">
-                Windows・Mac・スマホのブラウザで使えます。
+                Windows・Mac・スマホのブラウザで使えます。ゲストはログインなしでサンプルのデッキを試せます（データはタブを閉じると消えます）。
               </p>
             </div>
             <HeroMock />

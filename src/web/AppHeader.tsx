@@ -1,24 +1,64 @@
-// 画面上部のバー。左にアプリ名、右に未送信の件数（あれば）と「…」メニュー（バックアップの保存・復元、ログアウト）
+// 画面上部のバー。左にアプリ名、右に未送信の件数（あれば）と「…」メニュー（バックアップの保存・復元、ログアウト）。
+// ゲストのときは、アプリ名の横に「ゲスト」と、メニューに「ゲストを終了」だけを出す
 import { useQueryClient } from "@tanstack/react-query";
 import { Download, LogOut, Upload } from "lucide-react";
 import { useRef } from "react";
 import { authClient } from "./auth";
 import { exportBackup, importBackup } from "./backup";
+import { endGuest, useIsGuest } from "./guest";
 import { Menu } from "./Menu";
 import { findLearned } from "./queries";
 import { UnsentButton } from "./Unsent";
 
 export function AppHeader() {
+  const guest = useIsGuest();
   return (
     <header className="app-bar">
       <div className="app-bar-inner">
-        <span className="app-name">暗記カード</span>
+        <span className="app-name">
+          暗記カード
+          {guest && (
+            <span className="guest-badge">
+              ゲスト
+              <span className="wide-only">（タブを閉じると消えます）</span>
+            </span>
+          )}
+        </span>
         <div className="app-bar-actions">
-          <UnsentButton />
-          <AppMenu />
+          {guest ? (
+            <GuestMenu />
+          ) : (
+            <>
+              <UnsentButton />
+              <AppMenu />
+            </>
+          )}
         </div>
       </div>
     </header>
+  );
+}
+
+// ゲストのデータを消す（ログアウトと同じく App.tsx が /login へ移す）。キャッシュも消す
+// （次のゲストに前のデータを一瞬見せない）
+function GuestMenu() {
+  const queryClient = useQueryClient();
+  return (
+    <Menu
+      label="メニュー"
+      items={[
+        {
+          label: "ゲストを終了",
+          icon: LogOut,
+          onSelect: () => {
+            if (!confirm("ゲストのデータはすべて消えます。終了しますか？"))
+              return;
+            endGuest();
+            queryClient.removeQueries({ queryKey: ["guest"] });
+          },
+        },
+      ]}
+    />
   );
 }
 

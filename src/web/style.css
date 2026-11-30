@@ -146,6 +146,16 @@ kbd {
   font-size: var(--text-deck-title);
   font-weight: 600;
 }
+/* ゲストのときアプリ名の横に出す */
+.guest-badge {
+  margin-left: var(--space-8);
+  padding: var(--space-1) var(--space-8);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+}
 .page {
   padding-top: var(--space-24);
   padding-bottom: 48px;
@@ -175,9 +185,28 @@ kbd {
   color: var(--danger);
   text-align: center;
 }
+/* 「GitHub でログイン」と「ゲストで試す」は同じ幅にする */
+.btn.login-btn {
+  min-width: var(--size-button-min);
+}
+/* ログインの方法と「ゲストで試す」の区切り。パネルの間隔（24px）に上下 8px ずつ足す */
+.login-sep {
+  align-self: stretch;
+  margin: var(--space-8) 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+.login-guest {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-8);
+  text-align: center;
+}
+.login-guest p {
+  margin: 0;
+}
 /* ダークテーマでも白地にする */
 .btn.github-btn {
-  min-width: var(--size-button-min);
   color: #1f2328;
   background: #ffffff;
   border-color: #d1d9e0;
