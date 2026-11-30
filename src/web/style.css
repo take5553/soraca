@@ -151,22 +151,6 @@ kbd {
   padding-bottom: 48px;
 }
 
-/* トップページ（仮）。画面の中央に縦に並べる */
-.landing {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-24);
-  min-height: 100dvh;
-  padding: var(--space-16);
-  text-align: center;
-}
-.landing h1,
-.landing p {
-  margin: 0;
-}
-
 /* ログイン画面。画面の中央にパネルを置く */
 .login {
   display: grid;
