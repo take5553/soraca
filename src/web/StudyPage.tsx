@@ -70,7 +70,7 @@ export function StudyPage() {
     return () => document.removeEventListener("keydown", onKey);
   });
 
-  if (isNotFound(deck.error)) return <Navigate to="/" replace />;
+  if (isNotFound(deck.error)) return <Navigate to="/decks" replace />;
   if (!deck.data || !queue)
     return (
       <main className="page">

@@ -15,13 +15,15 @@ URL のパスで画面を切り替える（React Router。`src/web/App.tsx`）�
 
 | パス | 画面 | 仕様 |
 | --- | --- | --- |
+| `/` | トップページ（LP） | 下記 |
 | `/login` | ログイン | [data.md](data.md) |
-| `/` | デッキ一覧 | [decks.md](decks.md) |
+| `/decks` | デッキ一覧 | [decks.md](decks.md) |
 | `/decks/<id>` | カード管理 | [cards.md](cards.md) |
 | `/decks/<id>/study` | 学習 | [study.md](study.md) |
 
-- ログインしていなければ、どのパスも `/login` へ移す（[data.md](data.md)）。
-- 不明なパスや存在しない（自分のものでない）デッキ ID は `/` に戻す。
+- `/` と `/login` はログインなしで開ける。それ以外のパスはログインしていなければ `/login` へ移す（[data.md](data.md)）。
+- 不明なパスや存在しない（自分のものでない）デッキ ID は `/decks` に戻す。
+- トップページ（`src/web/LandingPage.tsx`・`LandingPage.css`）の構成：ヘッダー（ページ内リンク「特長」「使いみち」「使い方」はスマホでは隠す）・ファーストビュー（学習画面の見本。PC は画面とスマホを重ね、幅 960px 以下はスマホだけ）・特長・使いみち・使い方・最後の呼びかけ・フッター（© 2026 HAI Technology）。「はじめる」は `/decks` へ（ログインしていなければそこから `/login` へ）。ログインの状態は確かめないので、すぐに出る。
 
 ## 見た目
 

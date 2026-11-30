@@ -3,39 +3,57 @@ import { AppHeader } from "./AppHeader";
 import { authClient } from "./auth";
 import { DeckList } from "./DeckList";
 import { DeckPage } from "./DeckPage";
+import { LandingPage } from "./LandingPage";
 import { Loading } from "./Loading";
 import { LoginPage } from "./LoginPage";
 import { StudyPage } from "./StudyPage";
 import { UnsentProvider } from "./Unsent";
 
+// トップ（LP）とログインはログインなしで開ける。それ以外はログインが要る
 export function App() {
-  const session = authClient.useSession();
-
-  if (session.isPending)
-    return (
-      <main className="page">
-        <Loading rows={false} />
-      </main>
-    );
-  // ログインしていなければどのパスも /login へ、ログイン済みなら /login は一覧へ
-  if (!session.data)
-    return (
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
-    );
   return (
-    <UnsentProvider userId={session.data.user.id}>
-      <Routes>
+    <Routes>
+      <Route path="/" element={<LandingPage />} />
+      <Route element={<GuestOnly />}>
+        <Route path="/login" element={<LoginPage />} />
+      </Route>
+      <Route element={<RequireAuth />}>
         <Route element={<PageLayout />}>
-          <Route path="/" element={<DeckList />} />
+          <Route path="/decks" element={<DeckList />} />
           <Route path="/decks/:id" element={<DeckPage />} />
         </Route>
         <Route path="/decks/:id/study" element={<StudyPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+        <Route path="*" element={<Navigate to="/decks" replace />} />
+      </Route>
+    </Routes>
+  );
+}
+
+// ログインしていなければ /login へ移す
+function RequireAuth() {
+  const session = authClient.useSession();
+  if (session.isPending) return <SessionLoading />;
+  if (!session.data) return <Navigate to="/login" replace />;
+  return (
+    <UnsentProvider userId={session.data.user.id}>
+      <Outlet />
     </UnsentProvider>
+  );
+}
+
+// ログイン済みならデッキ一覧へ移す
+function GuestOnly() {
+  const session = authClient.useSession();
+  if (session.isPending) return <SessionLoading />;
+  if (session.data) return <Navigate to="/decks" replace />;
+  return <Outlet />;
+}
+
+function SessionLoading() {
+  return (
+    <main className="page">
+      <Loading rows={false} />
+    </main>
   );
 }
 
