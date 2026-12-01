@@ -4,12 +4,13 @@ import { createLucideIcon } from "lucide-react";
 import { type Ref, useState } from "react";
 import { type Combo, hasModifier, KeyCombo } from "./keys";
 
-// 開閉ボタンのアイコン（文字の行 + カーソル。鉛筆の「編集」と見分けるため斜めの線がない）
+// 開閉ボタンのアイコン（文字の行 + カーソル。鉛筆の「編集」と見分けるため斜めの線がない）。
+// lucide は図形を配列で描くので、lucide の各アイコンと同じく key を付ける
 export const WritingPadIcon = createLucideIcon("writing-pad", [
-  ["path", { d: "M4 6h16" }],
-  ["path", { d: "M4 12h16" }],
-  ["path", { d: "M4 18h7" }],
-  ["path", { d: "M16 14.5v7" }],
+  ["path", { d: "M4 6h16", key: "line1" }],
+  ["path", { d: "M4 12h16", key: "line2" }],
+  ["path", { d: "M4 18h7", key: "line3" }],
+  ["path", { d: "M16 14.5v7", key: "cursor" }],
 ]);
 
 type Props = {
