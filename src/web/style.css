@@ -447,9 +447,20 @@ kbd {
 .card-row {
   padding: var(--space-10) var(--space-8) var(--space-10) var(--space-16);
 }
+/* 押すと内容を見るモーダルを開く */
 .card-text {
   flex: 1;
   min-width: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.card-text .line {
+  display: block;
 }
 .card-front {
   font-weight: 600;
@@ -620,6 +631,37 @@ kbd {
   margin-right: auto;
   font-size: var(--text-caption);
   color: var(--muted);
+}
+
+/* カードの内容（表示のモーダル）。長ければこの中でスクロールする */
+.card-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+}
+.card-view dt {
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+.card-view dd {
+  margin: 0;
+  padding: var(--space-10) var(--space-12);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.card-view dd + dt {
+  margin-top: var(--space-10);
+}
+@media (max-width: 560px) {
+  .full-on-phone .card-view {
+    flex: 1;
+  }
 }
 
 /* 入力欄 */

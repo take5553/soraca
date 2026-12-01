@@ -1,9 +1,10 @@
-// デッキ詳細（/decks/:id）。カードの一覧・追加・編集・削除・暗記済みの切り替え
+// デッキ詳細（/decks/:id）。カードの一覧・表示・追加・編集・削除・暗記済みの切り替え
 import { Check, ChevronLeft, Pencil, Play, Plus, Trash, X } from "lucide-react";
 import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { isNotFound } from "./api";
 import { CardDialog } from "./CardDialog";
+import { CardViewDialog } from "./CardViewDialog";
 import { ConfirmDeleteDialog } from "./ConfirmDialog";
 import { LoadError, Loading } from "./Loading";
 import { Menu } from "./Menu";
@@ -20,6 +21,7 @@ export function DeckPage() {
   const remove = useDeleteCard();
   // 開いているモーダル。card が null なら追加
   const [modal, setModal] = useState<
+    | { type: "view"; card: Card }
     | { type: "card"; card: Card | null }
     | { type: "delete"; card: Card }
     | { type: "study" }
@@ -87,10 +89,14 @@ export function DeckPage() {
           <ul className="list">
             {cards.map((c) => (
               <li key={c.id} className="list-row card-row">
-                <div className="card-text">
-                  <div className="line card-front">{oneLine(c.front)}</div>
-                  <div className="line card-back">{oneLine(c.back)}</div>
-                </div>
+                <button
+                  type="button"
+                  className="card-text"
+                  onClick={() => setModal({ type: "view", card: c })}
+                >
+                  <span className="line card-front">{oneLine(c.front)}</span>
+                  <span className="line card-back">{oneLine(c.back)}</span>
+                </button>
                 <span
                   className={`badge ${c.learned ? "learned" : "unlearned"}`}
                 >
@@ -135,6 +141,13 @@ export function DeckPage() {
         </div>
       )}
 
+      {modal?.type === "view" && (
+        <CardViewDialog
+          card={modal.card}
+          onEdit={() => setModal({ type: "card", card: modal.card })}
+          onClose={() => setModal(null)}
+        />
+      )}
       {modal?.type === "card" && (
         <CardDialog
           deckId={id}
