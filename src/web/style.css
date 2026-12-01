@@ -839,6 +839,8 @@ kbd {
   padding: var(--space-24) var(--space-8);
   cursor: pointer;
   user-select: none;
+  /* タップでめくれること自体が反応なので、スマホのタップハイライトは消す */
+  -webkit-tap-highlight-color: transparent;
 }
 /* margin: auto で中央に置く（はみ出したときも上端からスクロールできる） */
 .face-text {
