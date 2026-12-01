@@ -1,6 +1,7 @@
 // 学習（/decks/:id/study）。表 → 裏 → 次の表 … → 「終了！」と進む
 import { ArrowLeft, Check, ChevronLeft, Pencil } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { isNotFound } from "./api";
 import { CardDialog } from "./CardDialog";
@@ -9,6 +10,7 @@ import { LoadError, Loading } from "./Loading";
 import { useDeck, useSetLearned } from "./queries";
 import { loadPrefs, studyQueue } from "./study";
 import { UnsentButton } from "./Unsent";
+import { WritingPad, WritingPadIcon } from "./WritingPad";
 
 export function StudyPage() {
   const { id = "" } = useParams();
@@ -20,6 +22,9 @@ export function StudyPage() {
   // i: 何枚目か（全部の枚数と同じなら「終了！」）、revealed: 裏を表示中
   const [pos, setPos] = useState({ i: 0, revealed: false });
   const [editing, setEditing] = useState(false);
+  // 書き出しパッドの開閉。学習を終えるまで保つ（保存はしない）
+  const [padOpen, setPadOpen] = useState(false);
+  const padRef = useRef<HTMLTextAreaElement>(null);
   // キー操作の割り当て（KeysDialog.tsx で変える）
   const [keys] = useState(loadKeys);
 
@@ -46,6 +51,13 @@ export function StudyPage() {
     if (done) setPos({ i: n - 1, revealed: true });
     else if (revealed) setPos({ i, revealed: false });
     else if (i > 0) setPos({ i: i - 1, revealed: true });
+  }
+
+  // 開いたら書けるように入力欄へフォーカスを移す（表示してから移すので flushSync）
+  function togglePad() {
+    if (padOpen) return setPadOpen(false);
+    flushSync(() => setPadOpen(true));
+    padRef.current?.focus({ preventScroll: true });
   }
 
   function toggleLearned() {
@@ -125,24 +137,47 @@ export function StudyPage() {
         </span>
         <span className="narrow-only">タップで{verb}</span>
       </p>
-      {/* カードの領域だけをスクロールさせる。編集ボタンはスクロールの外に重ねる */}
-      <div className="face-area">
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: キー操作は document で受ける */}
-        <div className="face" onClick={forward}>
-          <div className="face-text" aria-live="polite">
-            {card ? (revealed ? card.back : card.front) : "終了！"}
+      {/* カードの領域と書き出しパッド（PC は横、スマホは縦に並べる） */}
+      <div className="study-main">
+        {/* カードの領域だけをスクロールさせる。書き出し・編集ボタンはスクロールの外に重ねる */}
+        <div className="face-area">
+          {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: キー操作は document で受ける */}
+          <div className="face" onClick={forward}>
+            <div className="face-text" aria-live="polite">
+              {card ? (revealed ? card.back : card.front) : "終了！"}
+            </div>
           </div>
+          {card && (
+            <div className="face-tools">
+              <button
+                type="button"
+                className="icon-btn tool-btn"
+                aria-label="書き出しパッド"
+                title="書き出しパッド"
+                aria-pressed={padOpen}
+                onClick={togglePad}
+              >
+                <WritingPadIcon size={20} />
+              </button>
+              <button
+                type="button"
+                className="icon-btn tool-btn"
+                aria-label="このカードを編集"
+                onClick={() => setEditing(true)}
+              >
+                <Pencil size={20} />
+              </button>
+            </div>
+          )}
         </div>
-        {card && (
-          <button
-            type="button"
-            className="icon-btn edit-btn"
-            aria-label="このカードを編集"
-            onClick={() => setEditing(true)}
-          >
-            <Pencil size={20} />
-          </button>
-        )}
+        {/* 「終了！」では閉じておく（開閉の状態は保つ） */}
+        <WritingPad
+          open={padOpen && !done}
+          index={i}
+          revealed={revealed}
+          onForward={forward}
+          textareaRef={padRef}
+        />
       </div>
       <div className="study-actions">
         <button
