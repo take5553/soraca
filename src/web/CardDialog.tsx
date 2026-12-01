@@ -64,6 +64,7 @@ export function CardDialog({
         )
       }
       wide
+      fullOnPhone
       onClose={onClose}
     >
       <form onSubmit={submit} onKeyDown={submitOnModEnter}>

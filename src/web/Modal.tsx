@@ -6,6 +6,7 @@ export function Modal({
   aside,
   subtitle,
   wide = false,
+  fullOnPhone = false,
   describedBy,
   onClose,
   children,
@@ -14,6 +15,7 @@ export function Modal({
   aside?: ReactNode; // 見出しの行の右
   subtitle?: string; // 見出しの下
   wide?: boolean; // 入力の多いもの（最大 560px）。ほかは 440px
+  fullOnPhone?: boolean; // スマホの幅では全画面にする（長い文を書くもの）
   describedBy?: string; // 渡すと確認のダイアログ（alertdialog）にする
   onClose: () => void;
   children: ReactNode;
@@ -27,7 +29,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      className={`modal${wide ? " wide" : ""}`}
+      className={`modal${wide ? " wide" : ""}${fullOnPhone ? " full-on-phone" : ""}`}
       role={describedBy ? "alertdialog" : undefined}
       aria-labelledby={titleId}
       aria-describedby={describedBy}
