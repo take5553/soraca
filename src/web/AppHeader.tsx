@@ -1,13 +1,23 @@
 // 画面上部のバー。左にアプリ名、右に未送信の件数（あれば）と「…」メニュー（バックアップの保存・復元、ログアウト）。
-// ゲストのときは、アプリ名の横に「ゲスト」と、メニューに「ゲストを終了」だけを出す
+// ゲストのときは、アプリ名の横に「ゲスト」と、メニューに「ゲストを終了」だけを出す。
+// どちらのメニューにもテーマの選択肢を出す
 import { useQueryClient } from "@tanstack/react-query";
-import { Download, LogOut, Upload } from "lucide-react";
+import {
+  Download,
+  LogOut,
+  type LucideIcon,
+  Monitor,
+  Moon,
+  Sun,
+  Upload,
+} from "lucide-react";
 import { useRef } from "react";
 import { authClient } from "./auth";
 import { exportBackup, importBackup } from "./backup";
 import { endGuest, useIsGuest } from "./guest";
 import { Menu } from "./Menu";
 import { findLearned } from "./queries";
+import { useTheme } from "./theme";
 import { UnsentButton } from "./Unsent";
 
 export function AppHeader() {
@@ -39,14 +49,33 @@ export function AppHeader() {
   );
 }
 
+function useThemeItems() {
+  const [theme, setTheme] = useTheme();
+  const item = (value: typeof theme, label: string, icon: LucideIcon) => ({
+    label,
+    icon,
+    checked: theme === value,
+    onSelect: () => setTheme(value),
+  });
+  return [
+    { heading: "テーマ" },
+    item("system", "システムに合わせる", Monitor),
+    item("light", "ライト", Sun),
+    item("dark", "ダーク", Moon),
+  ];
+}
+
 // ゲストのデータを消す（ログアウトと同じく App.tsx が /login へ移す）。キャッシュも消す
 // （次のゲストに前のデータを一瞬見せない）
 function GuestMenu() {
   const queryClient = useQueryClient();
+  const themeItems = useThemeItems();
   return (
     <Menu
       label="メニュー"
       items={[
+        ...themeItems,
+        "separator",
         {
           label: "ゲストを終了",
           icon: LogOut,
@@ -65,6 +94,7 @@ function GuestMenu() {
 function AppMenu() {
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
+  const themeItems = useThemeItems();
 
   async function onImport(file: File) {
     try {
@@ -92,6 +122,8 @@ function AppMenu() {
             icon: Upload,
             onSelect: () => fileRef.current?.click(),
           },
+          "separator",
+          ...themeItems,
           "separator",
           {
             label: "ログアウト",
