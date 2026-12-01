@@ -264,7 +264,7 @@ function HeroMock() {
       <div className="lp-mock-window">
         <div className="lp-mock-chrome" />
         <MockStudy
-          back="中断してデッキに戻る"
+          back="中断"
           deck="LPIC 305"
           pct={37}
           hint={

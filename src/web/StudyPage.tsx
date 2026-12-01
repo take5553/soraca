@@ -105,12 +105,35 @@ export function StudyPage() {
       <header className="study-bar">
         <Link className="back" to={deckPath} aria-label="中断してデッキに戻る">
           <ArrowLeft size={20} />
-          <span className="wide-only">中断してデッキに戻る</span>
+          <span className="wide-only">中断</span>
         </Link>
         <span className="title">{deck.data.name}</span>
         {/* 割合は進行バーの aria-valuetext で読むので、画面の数字は読ませない */}
         <span className="pos">
           <UnsentButton />
+          {/* カードの領域を広く使うため、書き出し・編集ボタンは上部に置く */}
+          {card && (
+            <span className="study-tools">
+              <button
+                type="button"
+                className="icon-btn tool-btn"
+                aria-label="書き出しパッド"
+                title="書き出しパッド"
+                aria-pressed={padOpen}
+                onClick={togglePad}
+              >
+                <WritingPadIcon size={20} />
+              </button>
+              <button
+                type="button"
+                className="icon-btn tool-btn"
+                aria-label="このカードを編集"
+                onClick={() => setEditing(true)}
+              >
+                <Pencil size={20} />
+              </button>
+            </span>
+          )}
           <span className="pct" aria-hidden="true">
             {pct}%
           </span>
@@ -139,7 +162,7 @@ export function StudyPage() {
       </p>
       {/* カードの領域と書き出しパッド（PC は横、スマホは縦に並べる） */}
       <div className="study-main">
-        {/* カードの領域だけをスクロールさせる。書き出し・編集ボタンはスクロールの外に重ねる */}
+        {/* カードの領域だけをスクロールさせる */}
         <div className="face-area">
           {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: キー操作は document で受ける */}
           <div className="face" onClick={forward}>
@@ -147,28 +170,6 @@ export function StudyPage() {
               {card ? (revealed ? card.back : card.front) : "終了！"}
             </div>
           </div>
-          {card && (
-            <div className="face-tools">
-              <button
-                type="button"
-                className="icon-btn tool-btn"
-                aria-label="書き出しパッド"
-                title="書き出しパッド"
-                aria-pressed={padOpen}
-                onClick={togglePad}
-              >
-                <WritingPadIcon size={20} />
-              </button>
-              <button
-                type="button"
-                className="icon-btn tool-btn"
-                aria-label="このカードを編集"
-                onClick={() => setEditing(true)}
-              >
-                <Pencil size={20} />
-              </button>
-            </div>
-          )}
         </div>
         {/* 「終了！」では閉じておく（開閉の状態は保つ） */}
         <WritingPad
