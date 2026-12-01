@@ -24,18 +24,21 @@ const comboSchema = z.object({
 export type Combo = z.infer<typeof comboSchema>;
 export type Keys = Record<Action, Combo>;
 
-const plain = (key: string): Combo => ({
+// Mac は ⌘、それ以外は Ctrl との組み合わせ
+const mod = (key: string, shift = false): Combo => ({
   key,
-  ctrl: false,
+  ctrl: !isMac,
   alt: false,
-  shift: false,
-  meta: false,
+  shift,
+  meta: isMac,
 });
 
+// 書き出しパッド（WritingPad.tsx）で書いている間も使えるように、文字の入力とぶつからない
+// ⌘/Ctrl つきにする（ADR 0011）。戻るは進むに Shift を足したもの
 export const defaultKeys: Keys = {
-  forward: plain("Enter"),
-  backward: plain("ArrowLeft"),
-  toggleLearned: plain(" "),
+  forward: mod("Enter"),
+  backward: mod("Enter", true),
+  toggleLearned: mod(" ", true),
 };
 
 const KEY = "anki3:keys";
@@ -80,6 +83,9 @@ export function comboFromEvent(e: KeyboardEvent): Combo | null {
     meta: e.metaKey,
   };
 }
+
+// Ctrl・⌘・Alt を含む（Shift だけなら文字の入力になる）
+export const hasModifier = (c: Combo) => c.ctrl || c.meta || c.alt;
 
 export const sameCombo = (a: Combo, b: Combo) =>
   a.key === b.key &&

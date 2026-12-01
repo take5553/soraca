@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { defaultKeys, KeyCombo } from "./keys";
 import "./LandingPage.css";
 
 const features: {
@@ -140,9 +141,10 @@ export function LandingPage() {
                   <p className="lp-feature-text">{body}</p>
                   {keys && (
                     <p className="lp-keys wide-only">
-                      <kbd>Enter</kbd> 進む <kbd>←</kbd> 戻る
+                      <KeyCombo combo={defaultKeys.forward} /> 進む{" "}
+                      <KeyCombo combo={defaultKeys.backward} /> 戻る
                       <br />
-                      <kbd>Space</kbd> 暗記済み
+                      <KeyCombo combo={defaultKeys.toggleLearned} /> 暗記済み
                     </p>
                   )}
                 </div>
@@ -269,7 +271,7 @@ function HeroMock() {
           pct={37}
           hint={
             <>
-              クリックで答えを表示 <kbd>Enter</kbd>
+              クリックで答えを表示 <KeyCombo combo={defaultKeys.forward} />
             </>
           }
           face="完全仮想化"
@@ -333,7 +335,7 @@ function MockStudy({
       <div className="lp-mock-actions">
         <span className="lp-mock-pill">
           <ChevronLeft size={10} />
-          戻る{backKey && <kbd>←</kbd>}
+          戻る{backKey && <KeyCombo combo={defaultKeys.backward} />}
         </span>
         {learned && (
           <span className="lp-mock-pill on">

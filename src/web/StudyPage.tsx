@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { isNotFound } from "./api";
 import { CardDialog } from "./CardDialog";
-import { actionFor, KeyCombo, loadKeys } from "./keys";
+import { actionFor, hasModifier, KeyCombo, loadKeys } from "./keys";
 import { LoadError, Loading } from "./Loading";
 import { useDeck, useSetLearned } from "./queries";
 import { loadPrefs, studyQueue } from "./study";
@@ -64,15 +64,17 @@ export function StudyPage() {
     if (card && deck.data) setLearned(deck.data, card, !card.learned);
   }
 
-  // キー操作（初期値は Enter = 進む、← = 戻る、Space = 暗記済みの切り替え。keys.tsx）。
-  // 読み込み中・モーダル（編集・未送信の一覧）を開いている間・入力欄にフォーカスがあるときは効かない
+  // キー操作（初期値は ⌘/Ctrl + Enter = 進む、+ Shift + Enter = 戻る、+ Shift + Space = 暗記済みの
+  // 切り替え。keys.tsx）。読み込み中・モーダル（編集・未送信の一覧）を開いている間は効かない。
+  // 入力欄（書き出しパッド）では、文字の入力とぶつからない Ctrl・⌘・Alt つきの割り当てだけ効く
   useEffect(() => {
     if (!n) return;
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return;
-      if ((e.target as Element).closest?.("input, textarea, select")) return;
       const action = actionFor(keys, e);
       if (!action) return;
+      const typing = (e.target as Element).closest?.("input, textarea, select");
+      if (typing && !hasModifier(keys[action])) return;
       e.preventDefault();
       ({ forward, backward, toggleLearned })[action]();
     };
@@ -176,7 +178,7 @@ export function StudyPage() {
           open={padOpen && !done}
           index={i}
           revealed={revealed}
-          onForward={forward}
+          forwardKey={keys.forward}
           textareaRef={padRef}
         />
       </div>

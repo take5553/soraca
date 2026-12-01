@@ -17,9 +17,9 @@
 
 | キー（初期値） | 動作 |
 | --- | --- |
-| Enter | 答えを表示 → 次へ |
-| ← | 戻る |
-| Space | 暗記済みを切り替え |
+| ⌘ + Enter（Mac 以外は Ctrl + Enter） | 答えを表示 → 次へ |
+| ⌘ + Shift + Enter（Ctrl + Shift + Enter） | 戻る |
+| ⌘ + Shift + Space（Ctrl + Shift + Space） | 暗記済みを切り替え |
 
 キーは右上の「…」メニューの「キー操作」で変えられます（Ctrl・Shift などとの組み合わせも可。端末ごとに保存）。
 
