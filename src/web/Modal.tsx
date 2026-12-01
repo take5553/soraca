@@ -1,5 +1,6 @@
 // モーダル（<dialog> の showModal）。表示している間だけ描画し、Esc・「閉じる」で onClose を呼ぶ
 import { type ReactNode, useEffect, useId, useRef } from "react";
+import { isMac } from "./keys";
 
 export function Modal({
   title,
@@ -67,8 +68,6 @@ export function ModalFooter({
     </div>
   );
 }
-
-const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
 
 // Ctrl/⌘ + Enter でフォームを送信する（フォームの onKeyDown に渡す）
 export function submitOnModEnter(e: React.KeyboardEvent<HTMLFormElement>) {

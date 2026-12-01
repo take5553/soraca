@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { isNotFound } from "./api";
 import { CardDialog } from "./CardDialog";
+import { actionFor, KeyCombo, loadKeys } from "./keys";
 import { LoadError, Loading } from "./Loading";
 import { useDeck, useSetLearned } from "./queries";
 import { loadPrefs, studyQueue } from "./study";
@@ -19,6 +20,8 @@ export function StudyPage() {
   // i: 何枚目か（全部の枚数と同じなら「終了！」）、revealed: 裏を表示中
   const [pos, setPos] = useState({ i: 0, revealed: false });
   const [editing, setEditing] = useState(false);
+  // キー操作の割り当て（KeysDialog.tsx で変える）
+  const [keys] = useState(loadKeys);
 
   if (deck.data && !queue) setQueue(studyQueue(deck.data.cards, loadPrefs()));
 
@@ -49,22 +52,17 @@ export function StudyPage() {
     if (card && deck.data) setLearned(deck.data, card, !card.learned);
   }
 
-  // キー操作: Enter・→ = 進む、← = 戻る、スペース = 暗記済みの切り替え。
+  // キー操作（初期値は Enter = 進む、← = 戻る、Space = 暗記済みの切り替え。keys.tsx）。
   // 読み込み中・モーダル（編集・未送信の一覧）を開いている間・入力欄にフォーカスがあるときは効かない
   useEffect(() => {
     if (!n) return;
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return;
       if ((e.target as Element).closest?.("input, textarea, select")) return;
-      const action = {
-        Enter: forward,
-        ArrowRight: forward,
-        ArrowLeft: backward,
-        " ": toggleLearned,
-      }[e.key];
+      const action = actionFor(keys, e);
       if (!action) return;
       e.preventDefault();
-      action();
+      ({ forward, backward, toggleLearned })[action]();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -123,7 +121,7 @@ export function StudyPage() {
       </div>
       <p className="hint">
         <span className="wide-only">
-          クリックで{verb} <kbd>Enter</kbd>
+          クリックで{verb} <KeyCombo combo={keys.forward} />
         </span>
         <span className="narrow-only">タップで{verb}</span>
       </p>
@@ -154,7 +152,10 @@ export function StudyPage() {
           disabled={i === 0 && !revealed}
         >
           <ChevronLeft />
-          戻る <kbd className="wide-only">←</kbd>
+          戻る
+          <span className="wide-only">
+            <KeyCombo combo={keys.backward} />
+          </span>
         </button>
         <button
           type="button"
@@ -164,7 +165,10 @@ export function StudyPage() {
           disabled={done}
         >
           <Check />
-          暗記済み <kbd className="wide-only">Space</kbd>
+          暗記済み
+          <span className="wide-only">
+            <KeyCombo combo={keys.toggleLearned} />
+          </span>
         </button>
       </div>
       {editing && card && (
