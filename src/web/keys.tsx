@@ -25,7 +25,7 @@ export type Combo = z.infer<typeof comboSchema>;
 export type Keys = Record<Action, Combo>;
 
 // Mac は ⌘、それ以外は Ctrl との組み合わせ
-const mod = (key: string, shift = false): Combo => ({
+export const mod = (key: string, shift = false): Combo => ({
   key,
   ctrl: !isMac,
   alt: false,
@@ -108,20 +108,31 @@ const keyNames: Record<string, string> = {
   ArrowDown: "↓",
 };
 
-// 表示用の部品（例: ["Ctrl", "Shift", "→"]）
-export function comboParts(combo: Combo) {
-  return [
+const keyName = (combo: Combo) => keyNames[combo.key] ?? combo.key;
+
+// 言葉で分けた部品（例: ["Ctrl", "Shift", "→"]）
+const wordParts = (combo: Combo) =>
+  [
     combo.ctrl && "Ctrl",
     combo.alt && (isMac ? "Option" : "Alt"),
     combo.shift && "Shift",
-    combo.meta && (isMac ? "⌘" : "Win"),
-    keyNames[combo.key] ?? combo.key,
+    combo.meta && (isMac ? "Command" : "Win"),
+    keyName(combo),
   ].filter((p) => typeof p === "string");
+
+// 読み上げのラベルに使う（例: "Ctrl+Shift+→"）
+export const comboText = (combo: Combo) => wordParts(combo).join("+");
+
+// 画面に出す部品。Mac はメニューと同じく記号を ⌃⌥⇧⌘ の順に並べて 1 つにまとめ（例: ["⇧⌘Enter"]）、
+// それ以外は Windows の慣習どおり言葉で分ける
+function comboParts(combo: Combo) {
+  if (!isMac) return wordParts(combo);
+  const { ctrl, alt, shift, meta } = combo;
+  const marks = `${ctrl ? "⌃" : ""}${alt ? "⌥" : ""}${shift ? "⇧" : ""}${meta ? "⌘" : ""}`;
+  return [marks + keyName(combo)];
 }
 
-export const comboText = (combo: Combo) => comboParts(combo).join("+");
-
-// <kbd>Ctrl</kbd>+<kbd>→</kbd> のように描く
+// <kbd>Ctrl</kbd>+<kbd>→</kbd>（Mac は <kbd>⌘→</kbd>）のように描く
 export function KeyCombo({ combo }: { combo: Combo }) {
   return comboParts(combo).map((part, i) => (
     // biome-ignore lint/suspicious/noArrayIndexKey: 部品は位置で決まる
