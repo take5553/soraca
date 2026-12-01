@@ -14,6 +14,9 @@
   --on-learned-fill: #ffffff;
   --unlearned: light-dark(#2563eb, #60a5fa);
   --danger: light-dark(#dc2626, #f87171);
+  /* 学習画面の右上のボタン（書き出し・編集）のホバーと押している状態の地。bg との差をライト・ダークでそろえる */
+  --tool-hover: light-dark(#eceff3, #202327);
+  --tool-on: light-dark(#e4e8ed, #292d32);
   /* ダークの値はまだ決まっていないため、ライトと同じ */
   --scrim: rgba(21, 23, 26, 0.45);
   --shadow-menu: 0 8px 24px rgba(31, 35, 40, 0.12);
@@ -31,6 +34,7 @@
 }
 :root {
   --space-1: 1px;
+  --space-4: 4px;
   --space-6: 6px;
   --space-8: 8px;
   --space-10: 10px;
@@ -59,6 +63,7 @@
   --text-count: 0.85rem; /* 13.6px */
   --text-caption: 0.8rem; /* 12.8px */
   --text-kbd: 0.7rem; /* 11.2px */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 * {
@@ -118,6 +123,11 @@ kbd {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
+}
+/* Mac のキーの組み合わせ（keys.tsx の KeyCombo）。枠どうしを少し離す */
+.key-combo {
+  display: inline-flex;
+  gap: 3px;
 }
 
 /* 画面の枠（学習画面以外） */
@@ -866,9 +876,10 @@ kbd {
   padding-left: max(var(--space-16), env(safe-area-inset-left));
   padding-right: max(var(--space-16), env(safe-area-inset-right));
 }
+/* 左から「← 中断」・デッキ名（左寄せ・1 行）・右のまとまり */
 .study-bar {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-8);
 }
@@ -893,13 +904,15 @@ kbd {
 .study-bar .title {
   font-size: var(--text-deck-title);
   font-weight: 600;
-  text-align: center;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-/* 右上に「割合　何枚目 / 全体」 */
+/* 右上に「未送信　書き出し・編集　割合　何枚目 / 全体」 */
 .pos {
   justify-self: end;
   display: flex;
+  align-items: center;
   gap: var(--space-12);
   font-size: var(--text-count);
   color: var(--muted);
@@ -929,8 +942,15 @@ kbd {
   font-size: var(--text-caption);
   color: var(--muted);
 }
+/* カードの領域と書き出しパッド。PC は横に並べ、スマホは縦に並べる（下の @media）。下部ボタンとの間を空ける */
+.study-main {
+  display: flex;
+  min-height: 0;
+  margin-bottom: var(--space-16);
+}
 .face-area {
-  position: relative;
+  flex: 1;
+  min-width: 0;
   min-height: 0;
 }
 .face {
@@ -940,6 +960,13 @@ kbd {
   padding: var(--space-24) var(--space-8);
   cursor: pointer;
   user-select: none;
+  /* スクロールの端を薄くし、文字が途切れずに続きがあると分かるようにする */
+  mask-image: linear-gradient(
+    transparent,
+    #000 var(--space-24),
+    #000 calc(100% - var(--space-24)),
+    transparent
+  );
   /* タップでめくれること自体が反応なので、スマホのタップハイライトは消す */
   -webkit-tap-highlight-color: transparent;
 }
@@ -953,15 +980,137 @@ kbd {
   font-weight: 600;
   line-height: 1.3;
 }
-.edit-btn {
-  position: absolute;
-  top: var(--space-8);
-  right: 0;
+/* 上部の右の「書き出し → 編集」 */
+.study-tools {
+  display: flex;
+  gap: var(--space-4);
+}
+.tool-btn {
   width: var(--size-icon-button);
   height: var(--size-icon-button);
 }
-.edit-btn:hover {
+.tool-btn:hover {
+  color: var(--fg);
+  background: var(--tool-hover);
+}
+.tool-btn[aria-pressed="true"] {
+  color: var(--fg);
+  background: var(--tool-on);
+}
+/* 書き出しパッド（WritingPad.tsx）。入れ物の幅（スマホは高さ）を 0 ⇄ 開いた大きさに動かす。
+   閉じている間は visibility: hidden でたどれなくし、閉じるときは動きが終わってから隠す */
+.pad-wrap {
+  flex: none;
+  width: 0;
+  overflow: hidden;
+  visibility: hidden;
+  transition:
+    width 320ms var(--ease-out),
+    visibility 0s 320ms;
+}
+.pad-wrap.open {
+  width: calc(360px + var(--space-24));
+  visibility: visible;
+  transition: width 320ms var(--ease-out);
+}
+.pad {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label label"
+    "text text"
+    "note keys";
+  row-gap: var(--space-8);
+  width: 360px;
+  height: 100%;
+  margin-left: var(--space-24);
+  padding: var(--space-12) var(--space-16);
+  font-size: var(--text-caption);
+  color: var(--muted);
   background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  opacity: 0;
+  transform: translateX(48px);
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 320ms var(--ease-out);
+}
+.open .pad {
+  opacity: 1;
+  transform: none;
+}
+.pad:focus-within {
+  border-color: var(--primary);
+}
+.pad-label {
+  grid-area: label;
+}
+.pad-text {
+  grid-area: text;
+  padding: 0;
+  font: inherit;
+  font-size: 1.125rem;
+  line-height: 1.8;
+  color: var(--fg);
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+}
+.pad-foot {
+  display: contents;
+}
+.pad-note {
+  grid-area: note;
+}
+.pad-keys {
+  grid-area: keys;
+  justify-self: end;
+}
+/* スマホはカードの領域と下部ボタンの間に置き、高さを動かす（下からは滑らせない）。
+   「次のカードで消えます」はラベルの右に出し、キーの案内は出さない */
+@media (max-width: 560px), (hover: none) {
+  .study-main {
+    flex-direction: column;
+  }
+  .pad-wrap {
+    width: auto;
+    height: 0;
+    transition:
+      height 240ms var(--ease-out),
+      visibility 0s 240ms;
+  }
+  .pad-wrap.open {
+    width: auto;
+    height: calc(220px + var(--space-16));
+    /* 上（カードとの間）に 16px。下部ボタンとの間は .study-main の余白 */
+    transition: height 240ms var(--ease-out);
+  }
+  .pad {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "label note"
+      "text text";
+    width: auto;
+    height: 220px;
+    margin: var(--space-16) 0 0;
+    transform: none;
+    transition: opacity 180ms var(--ease-out);
+  }
+  .pad-note {
+    justify-self: end;
+  }
+  .pad-text {
+    font-size: 1rem; /* 16px 未満だと iOS が入力時に拡大する */
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pad-wrap,
+  .pad-wrap.open,
+  .pad {
+    transition: none;
+  }
 }
 .study-actions {
   display: flex;

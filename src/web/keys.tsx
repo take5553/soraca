@@ -24,18 +24,21 @@ const comboSchema = z.object({
 export type Combo = z.infer<typeof comboSchema>;
 export type Keys = Record<Action, Combo>;
 
-const plain = (key: string): Combo => ({
+// Mac は ⌘、それ以外は Ctrl との組み合わせ
+export const mod = (key: string, shift = false): Combo => ({
   key,
-  ctrl: false,
+  ctrl: !isMac,
   alt: false,
-  shift: false,
-  meta: false,
+  shift,
+  meta: isMac,
 });
 
+// 書き出しパッド（WritingPad.tsx）で書いている間も使えるように、文字の入力とぶつからない
+// ⌘/Ctrl つきにする（ADR 0011）。戻るは進むに Shift を足したもの
 export const defaultKeys: Keys = {
-  forward: plain("Enter"),
-  backward: plain("ArrowLeft"),
-  toggleLearned: plain(" "),
+  forward: mod("Enter"),
+  backward: mod("Enter", true),
+  toggleLearned: mod(" ", true),
 };
 
 const KEY = "anki3:keys";
@@ -81,6 +84,9 @@ export function comboFromEvent(e: KeyboardEvent): Combo | null {
   };
 }
 
+// Ctrl・⌘・Alt を含む（Shift だけなら文字の入力になる）
+export const hasModifier = (c: Combo) => c.ctrl || c.meta || c.alt;
+
 export const sameCombo = (a: Combo, b: Combo) =>
   a.key === b.key &&
   a.ctrl === b.ctrl &&
@@ -102,22 +108,42 @@ const keyNames: Record<string, string> = {
   ArrowDown: "↓",
 };
 
-// 表示用の部品（例: ["Ctrl", "Shift", "→"]）
-export function comboParts(combo: Combo) {
-  return [
+const keyName = (combo: Combo) => keyNames[combo.key] ?? combo.key;
+
+// 言葉で分けた部品（例: ["Ctrl", "Shift", "→"]）
+const wordParts = (combo: Combo) =>
+  [
     combo.ctrl && "Ctrl",
     combo.alt && (isMac ? "Option" : "Alt"),
     combo.shift && "Shift",
-    combo.meta && (isMac ? "⌘" : "Win"),
-    keyNames[combo.key] ?? combo.key,
+    combo.meta && (isMac ? "Command" : "Win"),
+    keyName(combo),
   ].filter((p) => typeof p === "string");
-}
 
-export const comboText = (combo: Combo) => comboParts(combo).join("+");
+// 読み上げのラベルに使う（例: "Ctrl+Shift+→"）
+export const comboText = (combo: Combo) => wordParts(combo).join("+");
 
-// <kbd>Ctrl</kbd>+<kbd>→</kbd> のように描く
+// <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>→</kbd> のように描く。Mac はメニューと同じく修飾キーを記号にして
+// ⌃⌥⇧⌘ の順に並べ、「+」を挟まず枠を分けて少し離す（<kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>→</kbd>）
 export function KeyCombo({ combo }: { combo: Combo }) {
-  return comboParts(combo).map((part, i) => (
+  if (isMac) {
+    const marks = [
+      combo.ctrl && "⌃",
+      combo.alt && "⌥",
+      combo.shift && "⇧",
+      combo.meta && "⌘",
+      keyName(combo),
+    ].filter((p) => typeof p === "string");
+    return (
+      <span className="key-combo">
+        {marks.map((part, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 部品は位置で決まる
+          <kbd key={i}>{part}</kbd>
+        ))}
+      </span>
+    );
+  }
+  return wordParts(combo).map((part, i) => (
     // biome-ignore lint/suspicious/noArrayIndexKey: 部品は位置で決まる
     <Fragment key={i}>
       {i > 0 && "+"}
