@@ -1,36 +1,33 @@
 /* デザインシステム（docs/design/20261129-flashcard-design-system-v2.md）のトークン */
+/* 色は light-dark(ライト, ダーク)。どちらを使うかは color-scheme で決まる（下のテーマ） */
 :root {
-  --bg: #f6f7f9;
-  --fg: #1f2328;
-  --muted: #646b78;
-  --panel: #ffffff;
-  --border: #d9dde3;
-  --primary: #2563eb;
+  --bg: light-dark(#f6f7f9, #15171a);
+  --fg: light-dark(#1f2328, #e6e8eb);
+  --muted: light-dark(#646b78, #9aa1ab);
+  --panel: light-dark(#ffffff, #1e2125);
+  --border: light-dark(#d9dde3, #353a41);
+  --primary: light-dark(#2563eb, #3b82f6);
   --primary-fill: #2563eb;
   --on-primary-fill: #ffffff;
-  --learned: #15803d;
+  --learned: light-dark(#15803d, #4ade80);
   --learned-fill: #15803d;
   --on-learned-fill: #ffffff;
-  --unlearned: #2563eb;
-  --danger: #dc2626;
+  --unlearned: light-dark(#2563eb, #60a5fa);
+  --danger: light-dark(#dc2626, #f87171);
   /* ダークの値はまだ決まっていないため、ライトと同じ */
   --scrim: rgba(21, 23, 26, 0.45);
   --shadow-menu: 0 8px 24px rgba(31, 35, 40, 0.12);
   --shadow-dialog: 0 16px 48px rgba(21, 23, 26, 0.24);
+}
+/* テーマ（src/web/theme.ts）。data-theme がなければシステムに合わせる */
+:root {
   color-scheme: light dark;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #15171a;
-    --fg: #e6e8eb;
-    --muted: #9aa1ab;
-    --panel: #1e2125;
-    --border: #353a41;
-    --primary: #3b82f6;
-    --learned: #4ade80;
-    --unlearned: #60a5fa;
-    --danger: #f87171;
-  }
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 :root {
   --space-1: 1px;
@@ -350,6 +347,15 @@ kbd {
 .menu-item:focus-visible {
   background: var(--bg);
   outline: none;
+}
+/* 選んでいる項目の印（右端） */
+.menu-check {
+  margin-left: auto;
+}
+.menu-heading {
+  padding: var(--space-6) var(--space-12) 0;
+  font-size: var(--text-caption);
+  color: var(--muted);
 }
 .menu-item.danger {
   color: var(--danger);

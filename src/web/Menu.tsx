@@ -1,5 +1,5 @@
 // 「…」ボタンで開くドロップダウン。外のクリック・Esc・項目を選ぶと閉じる。↑↓ で項目を移る
-import { Ellipsis, type LucideIcon } from "lucide-react";
+import { Check, Ellipsis, type LucideIcon } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 type Item = {
@@ -7,15 +7,17 @@ type Item = {
   icon: LucideIcon;
   onSelect: () => void;
   danger?: boolean;
+  // あれば選択肢（menuitemradio）にして、選んでいるものに印を付ける
+  checked?: boolean;
 };
 
-// "separator" は区切り線
+// "separator" は区切り線、{ heading } は選択肢のまとまりの見出し
 export function Menu({
   label,
   items,
 }: {
   label: string;
-  items: (Item | "separator")[];
+  items: (Item | "separator" | { heading: string })[];
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -23,13 +25,13 @@ export function Menu({
   const listRef = useRef<HTMLDivElement>(null);
 
   const menuItems = () => [
-    ...(listRef.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ??
+    ...(listRef.current?.querySelectorAll<HTMLElement>("[role^=menuitem]") ??
       []),
   ];
 
   useEffect(() => {
     if (!open) return;
-    listRef.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+    listRef.current?.querySelector<HTMLElement>("[role^=menuitem]")?.focus();
     const onClick = (e: MouseEvent) => {
       if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -77,11 +79,17 @@ export function Menu({
             item === "separator" ? (
               // biome-ignore lint/suspicious/noArrayIndexKey: 区切り線は位置で決まる
               <hr key={i} className="menu-sep" />
+            ) : "heading" in item ? (
+              <div key={item.heading} className="menu-heading">
+                {item.heading}
+              </div>
             ) : (
               <button
                 key={item.label}
                 type="button"
-                role="menuitem"
+                {...(item.checked === undefined
+                  ? { role: "menuitem" }
+                  : { role: "menuitemradio", "aria-checked": item.checked })}
                 tabIndex={-1}
                 className={`menu-item${item.danger ? " danger" : ""}`}
                 onClick={() => {
@@ -91,6 +99,7 @@ export function Menu({
               >
                 <item.icon />
                 {item.label}
+                {item.checked && <Check className="menu-check" />}
               </button>
             ),
           )}

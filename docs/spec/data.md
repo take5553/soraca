@@ -28,6 +28,7 @@
   - `cards(id, deck_id, front, back, learned, created_at)` — デッキを消すと一緒に消える。
 - 並びは作成順（同じ時刻なら入れた順）。
 - 出題設定（[study.md](study.md)）は端末ごとの設定として localStorage のキー `anki3:prefs` に `{ "scope": "unlearned" | "all", "order": "added" | "shuffle" }` で保存する。バックアップには含めない。読めない・値が不正なら初期値を使う。
+- テーマ（[README.md](README.md) の「見た目」）も端末ごとに localStorage の `anki3:theme` に `"light"` か `"dark"` で保存する（システムに合わせるときはキーを消す）。バックアップには含めない。ほかの値なら、システムに合わせる。
 
 ## API
 

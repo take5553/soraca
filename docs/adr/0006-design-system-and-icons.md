@@ -7,7 +7,7 @@
 デザイナーからデザインシステム（`docs/design/20261129-flashcard-design-system-v2.md`）と、デッキ一覧・デッキ詳細・モーダルの仕様（`docs/design/20261129-deck-screens-spec.md`）を受け取った。色・文字・余白・角丸はトークンの名前で指定されている。メニューやボタンにアイコンが付き、使うアイコンが 4 つから十数個に増える。
 
 ## 決定
-- トークンは `src/web/style.css` の先頭に CSS 変数として置く（名前はデザインシステムに合わせ、`--bg`・`--space-16`・`--radius-md` など）。ダークテーマは `prefers-color-scheme` で上書きする。CSS のフレームワークや CSS-in-JS は入れない。
+- トークンは `src/web/style.css` の先頭に CSS 変数として置く（名前はデザインシステムに合わせ、`--bg`・`--space-16`・`--radius-md` など）。ダークテーマは `prefers-color-scheme` で上書きする（テーマを選べるようにした後の切り替え方は ADR 0009）。CSS のフレームワークや CSS-in-JS は入れない。
 - アイコンは手書きの SVG をやめ、lucide-react を使う。デザインシステムの「24 × 24 の線の SVG、角と線端は丸める」と同じ作りで、よくメンテナンスされている。既定の大きさ 18px・線幅 2.5 は `LucideProvider`（`src/web/main.tsx`）で一度だけ指定する。
 - モーダルは引き続き `<dialog>`、メニューは自前（`role="menu"`、↑↓ で移動）。部品のライブラリは入れない。
 
