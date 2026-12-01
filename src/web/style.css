@@ -124,6 +124,11 @@ kbd {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 }
+/* Mac のキーの組み合わせ（keys.tsx の KeyCombo）。枠どうしを少し離す */
+.key-combo {
+  display: inline-flex;
+  gap: 3px;
+}
 
 /* 画面の枠（学習画面以外） */
 .app-bar {

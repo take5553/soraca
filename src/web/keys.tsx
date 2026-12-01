@@ -123,18 +123,27 @@ const wordParts = (combo: Combo) =>
 // 読み上げのラベルに使う（例: "Ctrl+Shift+→"）
 export const comboText = (combo: Combo) => wordParts(combo).join("+");
 
-// 画面に出す部品。Mac はメニューと同じく記号を ⌃⌥⇧⌘ の順に並べて 1 つにまとめ（例: ["⇧⌘Enter"]）、
-// それ以外は Windows の慣習どおり言葉で分ける
-function comboParts(combo: Combo) {
-  if (!isMac) return wordParts(combo);
-  const { ctrl, alt, shift, meta } = combo;
-  const marks = `${ctrl ? "⌃" : ""}${alt ? "⌥" : ""}${shift ? "⇧" : ""}${meta ? "⌘" : ""}`;
-  return [marks + keyName(combo)];
-}
-
-// <kbd>Ctrl</kbd>+<kbd>→</kbd>（Mac は <kbd>⌘→</kbd>）のように描く
+// <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>→</kbd> のように描く。Mac はメニューと同じく修飾キーを記号にして
+// ⌃⌥⇧⌘ の順に並べ、「+」を挟まず枠を分けて少し離す（<kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>→</kbd>）
 export function KeyCombo({ combo }: { combo: Combo }) {
-  return comboParts(combo).map((part, i) => (
+  if (isMac) {
+    const marks = [
+      combo.ctrl && "⌃",
+      combo.alt && "⌥",
+      combo.shift && "⇧",
+      combo.meta && "⌘",
+      keyName(combo),
+    ].filter((p) => typeof p === "string");
+    return (
+      <span className="key-combo">
+        {marks.map((part, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 部品は位置で決まる
+          <kbd key={i}>{part}</kbd>
+        ))}
+      </span>
+    );
+  }
+  return wordParts(combo).map((part, i) => (
     // biome-ignore lint/suspicious/noArrayIndexKey: 部品は位置で決まる
     <Fragment key={i}>
       {i > 0 && "+"}
