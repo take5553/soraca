@@ -1,9 +1,10 @@
 // 画面上部のバー。左にアプリ名、右に未送信の件数（あれば）と「…」メニュー（バックアップの保存・復元、ログアウト）。
 // ゲストのときは、アプリ名の横に「ゲスト」と、メニューに「ゲストを終了」だけを出す。
-// どちらのメニューにもテーマの選択肢を出す
+// どちらのメニューにもテーマの選択肢と「キー操作」（学習画面のキーの割り当て）を出す
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Download,
+  Keyboard,
   LogOut,
   type LucideIcon,
   Monitor,
@@ -11,10 +12,11 @@ import {
   Sun,
   Upload,
 } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { authClient } from "./auth";
 import { exportBackup, importBackup } from "./backup";
 import { endGuest, useIsGuest } from "./guest";
+import { KeysDialog } from "./KeysDialog";
 import { Menu } from "./Menu";
 import { findLearned } from "./queries";
 import { useTheme } from "./theme";
@@ -65,29 +67,44 @@ function useThemeItems() {
   ];
 }
 
+// メニューの「キー操作」と、それで開くモーダル
+function useKeysDialog() {
+  const [open, setOpen] = useState(false);
+  return {
+    item: { label: "キー操作", icon: Keyboard, onSelect: () => setOpen(true) },
+    dialog: open && <KeysDialog onClose={() => setOpen(false)} />,
+  };
+}
+
 // ゲストのデータを消す（ログアウトと同じく App.tsx が /login へ移す）。キャッシュも消す
 // （次のゲストに前のデータを一瞬見せない）
 function GuestMenu() {
   const queryClient = useQueryClient();
   const themeItems = useThemeItems();
+  const keysDialog = useKeysDialog();
   return (
-    <Menu
-      label="メニュー"
-      items={[
-        ...themeItems,
-        "separator",
-        {
-          label: "ゲストを終了",
-          icon: LogOut,
-          onSelect: () => {
-            if (!confirm("ゲストのデータはすべて消えます。終了しますか？"))
-              return;
-            endGuest();
-            queryClient.removeQueries({ queryKey: ["guest"] });
+    <>
+      <Menu
+        label="メニュー"
+        items={[
+          ...themeItems,
+          "separator",
+          keysDialog.item,
+          "separator",
+          {
+            label: "ゲストを終了",
+            icon: LogOut,
+            onSelect: () => {
+              if (!confirm("ゲストのデータはすべて消えます。終了しますか？"))
+                return;
+              endGuest();
+              queryClient.removeQueries({ queryKey: ["guest"] });
+            },
           },
-        },
-      ]}
-    />
+        ]}
+      />
+      {keysDialog.dialog}
+    </>
   );
 }
 
@@ -95,6 +112,7 @@ function AppMenu() {
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
   const themeItems = useThemeItems();
+  const keysDialog = useKeysDialog();
 
   async function onImport(file: File) {
     try {
@@ -125,6 +143,8 @@ function AppMenu() {
           "separator",
           ...themeItems,
           "separator",
+          keysDialog.item,
+          "separator",
           {
             label: "ログアウト",
             icon: LogOut,
@@ -144,6 +164,7 @@ function AppMenu() {
           },
         ]}
       />
+      {keysDialog.dialog}
       <input
         ref={fileRef}
         type="file"

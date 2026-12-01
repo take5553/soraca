@@ -703,6 +703,36 @@ kbd {
   transform: translateX(16px);
 }
 
+/* キー操作のモーダル */
+.keys-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.keys-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  font-size: var(--text-label);
+}
+.key-btn {
+  gap: var(--space-1);
+  min-width: 9rem;
+  font-weight: 400;
+}
+.keys-message {
+  min-height: 1.5em;
+  margin: 0;
+  font-size: var(--text-caption);
+}
+.reset-btn {
+  margin-right: auto;
+}
+
 /* 枠つきのラジオボタン（学習の設定） */
 .radio-cards {
   min-width: 0;
