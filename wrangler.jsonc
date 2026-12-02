@@ -3,6 +3,9 @@
   "name": "soraca",
   "main": "src/worker.ts",
   "compatibility_date": "2026-11-23",
+  // 公開 URL は https://soraca.<サブドメイン>.workers.dev。バージョンごとのプレビュー URL は使わない
+  "workers_dev": true,
+  "preview_urls": false,
   "assets": {
     // 画面のパスは index.html を返し（SPA）、/api/* は常に Worker で受ける
     "not_found_handling": "single-page-application",
