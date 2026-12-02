@@ -1,8 +1,11 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "anki3",
+  "name": "soraca",
   "main": "src/worker.ts",
   "compatibility_date": "2026-11-23",
+  // 公開 URL は https://soraca.<サブドメイン>.workers.dev。バージョンごとのプレビュー URL は使わない
+  "workers_dev": true,
+  "preview_urls": false,
   "assets": {
     // 画面のパスは index.html を返し（SPA）、/api/* は常に Worker で受ける
     "not_found_handling": "single-page-application",
@@ -13,9 +16,9 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "anki3",
+      "database_name": "soraca",
       "migrations_dir": "drizzle",
-      "database_id": "f42ee45a-f5f7-4e5b-b6b2-41cff88bdbf1"
+      "database_id": "afda6f0c-75ea-4606-9bcc-ae63b76768ea"
     }
   ],
   // 秘密情報。ローカルは .dev.vars（.dev.vars.example を写す）、本番は wrangler secret put で入れる

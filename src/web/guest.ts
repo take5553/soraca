@@ -5,7 +5,7 @@ import { type ZodType, z } from "zod";
 import { cardInput, cardPatch, deckInput } from "../shared/schema";
 import { ApiError } from "./api";
 
-const KEY = "anki3:guest";
+const KEY = "soraca:guest";
 
 const storeSchema = z.object({
   decks: z.array(

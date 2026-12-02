@@ -5,7 +5,7 @@ import { useState } from "react";
 
 export type Theme = "system" | "light" | "dark";
 
-const KEY = "anki3:theme";
+const KEY = "soraca:theme";
 
 function load(): Theme {
   const saved = localStorage.getItem(KEY);
