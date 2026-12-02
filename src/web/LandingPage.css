@@ -51,15 +51,6 @@
   font-size: 1.0625rem;
   font-weight: 600;
 }
-.lp-logo-mark {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  color: var(--on-primary-fill);
-  background: var(--primary-fill);
-  border-radius: var(--radius-md);
-}
 .lp-header-actions {
   display: flex;
   align-items: center;

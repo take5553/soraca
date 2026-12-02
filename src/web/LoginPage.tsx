@@ -3,6 +3,7 @@
 import { LoaderCircle, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { AppMark } from "./AppMark";
 import { authClient } from "./auth";
 
 export function LoginPage() {
@@ -42,7 +43,10 @@ export function LoginPage() {
   return (
     <main className="login">
       <div className="login-panel">
-        <h1>Soraca</h1>
+        <h1 className="login-title">
+          <AppMark size={32} />
+          Soraca
+        </h1>
         {error && (
           <p className="login-error" role="alert">
             {error === "not_allowed"

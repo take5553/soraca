@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Check,
   ChevronLeft,
-  Copy,
   type LucideIcon,
   MonitorSmartphone,
   Pointer,
@@ -12,6 +11,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { AppMark } from "./AppMark";
 import { defaultKeys, KeyCombo } from "./keys";
 import "./LandingPage.css";
 
@@ -216,9 +216,7 @@ const spBreak = <br className="lp-sp-br" />;
 function Logo() {
   return (
     <span className="lp-logo">
-      <span className="lp-logo-mark" aria-hidden="true">
-        <Copy size={16} />
-      </span>
+      <AppMark size={28} />
       Soraca
     </span>
   );
