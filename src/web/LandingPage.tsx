@@ -202,7 +202,7 @@ export function LandingPage() {
 
       <footer className="lp-footer">
         <div className="lp-inner lp-footer-inner">
-          <span>暗記カード</span>
+          <span>Soraca</span>
           <small>© 2026 HAI Technology</small>
         </div>
       </footer>
@@ -219,7 +219,7 @@ function Logo() {
       <span className="lp-logo-mark" aria-hidden="true">
         <Copy size={16} />
       </span>
-      暗記カード
+      Soraca
     </span>
   );
 }

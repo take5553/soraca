@@ -28,7 +28,7 @@ export function AppHeader() {
     <header className="app-bar">
       <div className="app-bar-inner">
         <span className="app-name">
-          暗記カード
+          Soraca
           {guest && (
             <span className="guest-badge">
               ゲスト

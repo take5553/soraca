@@ -1,4 +1,4 @@
-# anki3（暗記カード）
+# Soraca（暗記カード）
 
 個人用の暗記カード Web アプリ。React ＋ Cloudflare（Workers・D1）＋ Better Auth（`docs/adr/0005-react-cloudflare.md`）。使い方と構成は `README.md`、機能ごとの仕様は `docs/spec/`（目次 `docs/spec/README.md`）、設計判断は `docs/adr/`。
 

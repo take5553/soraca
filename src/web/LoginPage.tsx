@@ -42,7 +42,7 @@ export function LoginPage() {
   return (
     <main className="login">
       <div className="login-panel">
-        <h1>暗記カード</h1>
+        <h1>Soraca</h1>
         {error && (
           <p className="login-error" role="alert">
             {error === "not_allowed"
