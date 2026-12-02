@@ -41,7 +41,7 @@ export const defaultKeys: Keys = {
   toggleLearned: mod(" ", true),
 };
 
-const KEY = "anki3:keys";
+const KEY = "soraca:keys";
 
 // 同じ組み合わせを 2 つの動作に割り当てたものは不正
 const keysSchema = z

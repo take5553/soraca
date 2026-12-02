@@ -41,7 +41,7 @@ setLearnedDefaults(queryClient);
 const persistOptions = {
   persister: createAsyncStoragePersister({
     storage: window.localStorage,
-    key: "anki3:unsent",
+    key: "soraca:unsent",
     throttleTime: 0, // 押した直後に閉じても残るように
   }),
   maxAge: Number.POSITIVE_INFINITY,

@@ -51,7 +51,7 @@ OAuth App は本番用と localhost 用を分けます（ADR 0005）。localhost
 
 1. GitHub の Settings → Developer settings → OAuth Apps → New OAuth App（https://github.com/settings/applications/new）
 2. 次のように入れて Register application
-   - Application name: `anki3 (localhost)` など
+   - Application name: `Soraca (localhost)` など
    - Homepage URL: `http://localhost:5173`
    - Authorization callback URL: `http://localhost:5173/api/auth/callback/github`
    - Enable Device Flow: チェックしない

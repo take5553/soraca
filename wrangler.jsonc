@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "anki3",
+  "name": "soraca",
   "main": "src/worker.ts",
   "compatibility_date": "2026-11-23",
   "assets": {
@@ -13,7 +13,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "anki3",
+      "database_name": "soraca",
       "migrations_dir": "drizzle",
       "database_id": "f42ee45a-f5f7-4e5b-b6b2-41cff88bdbf1"
     }

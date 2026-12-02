@@ -2,7 +2,7 @@
 import { z } from "zod";
 import type { Card } from "./queries";
 
-const PREFS_KEY = "anki3:prefs";
+const PREFS_KEY = "soraca:prefs";
 
 const prefsSchema = z.object({
   scope: z.enum(["unlearned", "all"]).catch("unlearned"),
