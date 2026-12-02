@@ -149,9 +149,19 @@ kbd {
   padding-top: var(--space-8);
   padding-bottom: var(--space-8);
 }
+/* アプリ名の左に添えるアイコン（AppMark） */
+.app-mark {
+  display: block;
+  flex: none;
+}
 .app-name {
+  display: flex;
+  align-items: center;
   font-size: var(--text-deck-title);
   font-weight: 600;
+}
+.app-name .app-mark {
+  margin-right: var(--space-8);
 }
 /* ゲストのときアプリ名の横に出す */
 .guest-badge {
@@ -174,6 +184,11 @@ kbd {
   place-items: center;
   min-height: 100dvh;
   padding: var(--space-16);
+}
+.login-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
 }
 .login-panel {
   display: flex;

@@ -13,6 +13,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useRef, useState } from "react";
+import { AppMark } from "./AppMark";
 import { authClient } from "./auth";
 import { exportBackup, importBackup } from "./backup";
 import { endGuest, useIsGuest } from "./guest";
@@ -28,7 +29,8 @@ export function AppHeader() {
     <header className="app-bar">
       <div className="app-bar-inner">
         <span className="app-name">
-          暗記カード
+          <AppMark size={24} />
+          Soraca
           {guest && (
             <span className="guest-badge">
               ゲスト

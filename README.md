@@ -1,4 +1,4 @@
-# 暗記カード（anki3）
+# Soraca
 
 個人用のシンプルな暗記カード Web アプリ。React ＋ Cloudflare（Workers・D1）で動き、GitHub でログインして使います（[ADR 0005](docs/adr/0005-react-cloudflare.md)）。データはユーザーごとに D1 に保存します。
 

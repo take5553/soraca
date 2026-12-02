@@ -9,7 +9,7 @@ export async function exportBackup() {
   });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `anki3-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `soraca-backup-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
 }
@@ -25,7 +25,7 @@ export async function importBackup(file: File) {
   const parsed = backupSchema.safeParse(json);
   if (!parsed.success)
     throw new Error(
-      `暗記カードのバックアップ形式ではありません（${parsed.error.issues[0].message}）`,
+      `Soraca のバックアップ形式ではありません（${parsed.error.issues[0].message}）`,
     );
   const { decks, cards } = parsed.data;
   if (

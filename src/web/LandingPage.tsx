@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Check,
   ChevronLeft,
-  Copy,
   type LucideIcon,
   MonitorSmartphone,
   Pointer,
@@ -12,6 +11,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { AppMark } from "./AppMark";
 import { defaultKeys, KeyCombo } from "./keys";
 import "./LandingPage.css";
 
@@ -202,7 +202,7 @@ export function LandingPage() {
 
       <footer className="lp-footer">
         <div className="lp-inner lp-footer-inner">
-          <span>暗記カード</span>
+          <span>Soraca</span>
           <small>© 2026 HAI Technology</small>
         </div>
       </footer>
@@ -216,10 +216,8 @@ const spBreak = <br className="lp-sp-br" />;
 function Logo() {
   return (
     <span className="lp-logo">
-      <span className="lp-logo-mark" aria-hidden="true">
-        <Copy size={16} />
-      </span>
-      暗記カード
+      <AppMark size={28} />
+      Soraca
     </span>
   );
 }
