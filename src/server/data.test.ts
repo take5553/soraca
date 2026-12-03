@@ -100,6 +100,21 @@ describe("デッキとカード", () => {
     ])
       expect(res.status).toBe(404);
 
+    // 本文に他人のデッキ ID を混ぜても、他人のデッキには入らない（受け付けるかどうかは問わない）
+    const own = await createDeck(other, "theirs");
+    const added = await other.decks[":id"].cards.$post({
+      param: own,
+      json: { front: "x", back: "x", deckId: deck.id } as {
+        front: string;
+        back: string;
+      },
+    });
+    const ownCard = (await added.json()) as { id: string };
+    await other.cards[":id"].$patch({
+      param: ownCard,
+      json: { front: "y", deckId: deck.id } as { front: string },
+    });
+
     expect(
       await (await owner.decks[":id"].$get({ param: deck })).json(),
     ).toMatchObject({ name: "mine", cards: [{ front: "a", back: "b" }] });
@@ -140,6 +155,29 @@ describe("バックアップ", () => {
         deck: deckName(deckId, b.decks),
       }));
     expect(simplify(exported)).toEqual(simplify(backup));
+  });
+
+  it("他のユーザーのデータは書き出しに入らず、読み込みでも消えない。他のユーザーのバックアップも読み込める", async () => {
+    const a = await login();
+    await a.backup.$put({ json: backup });
+    const exportedA = await (await a.backup.$get()).json();
+
+    const b = await login();
+    await createDeck(b, "b のデッキ");
+    expect(await (await b.backup.$get()).json()).toMatchObject({
+      decks: [{ name: "b のデッキ" }],
+      cards: [],
+    });
+
+    // a のデッキと同じ ID を含むバックアップでも、b の新しいデータとして入る
+    const res = await b.backup.$put({ json: exportedA });
+    expect(await res.json()).toEqual({ decks: 2, cards: 40 });
+    const exportedB = await (await b.backup.$get()).json();
+    expect(exportedB.decks.map((d) => d.name)).toEqual(["一つ目", "二つ目"]);
+    const idsA = exportedA.decks.map((d) => d.id);
+    expect(exportedB.decks.some((d) => idsA.includes(d.id))).toBe(false);
+
+    expect(await (await a.backup.$get()).json()).toEqual(exportedA);
   });
 
   it("不正なバックアップは 400 で、今のデータは変えない", async () => {
