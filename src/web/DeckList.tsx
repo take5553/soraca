@@ -7,7 +7,7 @@ import { DeckNameDialog } from "./DeckNameDialog";
 import { LoadError, Loading } from "./Loading";
 import { Menu } from "./Menu";
 import { useDecks, useDeleteDeck } from "./queries";
-import { lastDeck, useFocusOnce, useShortcuts } from "./shortcuts";
+import { useFocusOnce, useShortcuts } from "./shortcuts";
 
 type DeckSummary = NonNullable<ReturnType<typeof useDecks>["data"]>[number];
 
@@ -21,11 +21,8 @@ export function DeckList() {
   const openCreate = () => setModal({ type: "create" });
   const hasDecks = !!decks.data?.length;
   useShortcuts({ n: openCreate });
-  // 開いたら、最後に開いたデッキ（なければ一番上）にフォーカスを置く
+  // デッキが 0 件なら、開いたら「最初のデッキを作る」にフォーカスを置く
   const focusOnce = useFocusOnce();
-  const focusId = decks.data?.some((d) => d.id === lastDeck.id)
-    ? lastDeck.id
-    : decks.data?.[0]?.id;
 
   return (
     <>
@@ -54,11 +51,7 @@ export function DeckList() {
             {decks.data.map((d) => (
               <li key={d.id} className="list-row deck-row">
                 {/* 名前とバーの領域全体がリンク。読み上げはデッキ名だけ */}
-                <Link
-                  ref={d.id === focusId ? focusOnce : undefined}
-                  className="deck-main"
-                  to={`/decks/${d.id}`}
-                >
+                <Link className="deck-main" to={`/decks/${d.id}`}>
                   <span className="deck-name">{d.name}</span>
                   <span className="learned-bar" aria-hidden="true">
                     <span

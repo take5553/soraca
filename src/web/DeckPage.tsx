@@ -1,7 +1,7 @@
 // デッキ詳細（/decks/:id）。カードの一覧・表示・追加・編集・削除・暗記済みの切り替え。
 // N でカードを追加、S で学習の設定を開く
 import { Check, ChevronLeft, Pencil, Play, Plus, Trash, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { isNotFound } from "./api";
 import { CardDialog } from "./CardDialog";
@@ -11,7 +11,7 @@ import { LoadError, Loading } from "./Loading";
 import { Menu } from "./Menu";
 import { type Card, useDeck, useDeleteCard, useSetLearned } from "./queries";
 import { StudyDialog } from "./StudyDialog";
-import { lastDeck, useFocusOnce, useShortcuts } from "./shortcuts";
+import { useFocusOnce, useShortcuts } from "./shortcuts";
 
 // 改行は半角スペースにして 1 行で出す（長ければ CSS の .line で「…」に省略）
 const oneLine = (s: string) => s.replace(/\r?\n/g, " ");
@@ -29,9 +29,6 @@ export function DeckPage() {
     | { type: "study" }
     | null
   >(null);
-  useEffect(() => {
-    lastDeck.id = id;
-  }, [id]);
   const cardCount = deck.data?.cards.length ?? 0;
   const addCard = () => setModal({ type: "card", card: null });
   const openStudy = () => cardCount > 0 && setModal({ type: "study" });

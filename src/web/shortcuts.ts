@@ -34,6 +34,3 @@ export function useFocusOnce() {
     el.focus();
   }, []);
 }
-
-// 最後に開いたデッキ。デッキ一覧に戻ったら、その行にフォーカスを置く（ページを開いている間だけ覚える）
-export const lastDeck = { id: "" };
