@@ -1,10 +1,11 @@
 // ログイン画面（/login）。ナビゲーションバーなしで、中央のパネルにアプリ名と「GitHub でログイン」、
-// 区切り線の下に「ゲストで試す」を置く
+// 区切り線の下に「ゲストで試す」を置く。初めての人は GitHub から戻ってきたら同意画面（SignUpConsent.tsx）を出す
 import { LoaderCircle, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { AppMark } from "./AppMark";
 import { authClient } from "./auth";
+import { SignUpConsent } from "./SignUpConsent";
 
 export function LoginPage() {
   // ログインに失敗すると Better Auth が ?error=… を付けてこの画面へ戻す
@@ -13,6 +14,7 @@ export function LoginPage() {
   );
   // GitHub へ移るまでの間、ボタンにスピナーを出す
   const [pending, setPending] = useState(false);
+  const navigate = useNavigate();
 
   // GitHub の画面から「戻る」で bfcache から復元されたら、スピナーを消す
   useEffect(() => {
@@ -23,15 +25,16 @@ export function LoginPage() {
     return () => removeEventListener("pageshow", onPageShow);
   }, []);
 
-  async function signIn() {
+  // requestSignUp: 同意を得たので、初めての人ならユーザーを作る（なければ作らずに signup_disabled で戻る）
+  async function signIn(requestSignUp: boolean) {
     setPending(true);
-    setError(null);
     // 成功すると GitHub へ移るので、スピナーを消すのは失敗したときだけ
     try {
       const { error } = await authClient.signIn.social({
         provider: "github",
         callbackURL: "/decks",
         errorCallbackURL: "/login",
+        requestSignUp,
       });
       if (error) throw new Error(error.message ?? error.statusText);
     } catch (e) {
@@ -39,6 +42,29 @@ export function LoginPage() {
       setError((e as Error).message);
     }
   }
+
+  // 同意しなければ ?error=… を消して、ふつうのログイン画面に戻す
+  function decline() {
+    setError(null);
+    navigate("/login", { replace: true });
+  }
+
+  if (error === "signup_disabled")
+    return (
+      <main className="login">
+        <div className="login-panel wide">
+          <h1 className="login-title">
+            <AppMark size={32} />
+            Soraca
+          </h1>
+          <SignUpConsent
+            pending={pending}
+            onAgree={() => signIn(true)}
+            onDecline={decline}
+          />
+        </div>
+      </main>
+    );
 
   return (
     <main className="login">
@@ -57,7 +83,10 @@ export function LoginPage() {
         <button
           type="button"
           className="btn login-btn github-btn"
-          onClick={signIn}
+          onClick={() => {
+            setError(null);
+            signIn(false);
+          }}
           disabled={pending}
           aria-busy={pending}
         >

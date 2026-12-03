@@ -17,7 +17,16 @@ export function createAuth(db: Db, config: AuthConfig) {
     secret: config.secret,
     baseURL: config.baseURL,
     database: drizzleAdapter(db, { provider: "sqlite", schema }),
-    socialProviders: { github: config.github },
+    socialProviders: {
+      github: {
+        ...config.github,
+        // 初めての人は登録せずに画面へ ?error=signup_disabled 付きで戻す（受け取った情報は保存しない）。
+        // 画面で同意を得てから requestSignUp を付けてログインし直すと登録する
+        disableImplicitSignUp: true,
+        // 名前とアイコンは保存しない（保存する個人情報はメールアドレスだけ）
+        mapProfileToUser: () => ({ name: "", image: undefined }),
+      },
+    },
     user: { validateUserInfo: allowOnly(config.allowedEmails) },
   });
 }
