@@ -1,12 +1,13 @@
-// デッキ一覧（/）。作成・名前変更・削除
+// デッキ一覧（/decks）。作成・名前変更・削除。N でデッキを作る、↑↓ でデッキを移る
 import { Pencil, Plus, Trash } from "lucide-react";
-import { useState } from "react";
+import { type KeyboardEvent, useState } from "react";
 import { Link } from "react-router";
 import { ConfirmDeleteDialog } from "./ConfirmDialog";
 import { DeckNameDialog } from "./DeckNameDialog";
 import { LoadError, Loading } from "./Loading";
 import { Menu } from "./Menu";
 import { useDecks, useDeleteDeck } from "./queries";
+import { lastDeck, useFocusOnce, useShortcuts } from "./shortcuts";
 
 type DeckSummary = NonNullable<ReturnType<typeof useDecks>["data"]>[number];
 
@@ -19,6 +20,12 @@ export function DeckList() {
   >(null);
   const openCreate = () => setModal({ type: "create" });
   const hasDecks = !!decks.data?.length;
+  useShortcuts({ n: openCreate });
+  // 開いたら、最後に開いたデッキ（なければ一番上）にフォーカスを置く
+  const focusOnce = useFocusOnce();
+  const focusId = decks.data?.some((d) => d.id === lastDeck.id)
+    ? lastDeck.id
+    : decks.data?.[0]?.id;
 
   return (
     <>
@@ -28,6 +35,7 @@ export function DeckList() {
           <button type="button" className="btn primary" onClick={openCreate}>
             <Plus />
             デッキを作る
+            <kbd className="wide-only">N</kbd>
           </button>
         )}
       </div>
@@ -42,11 +50,15 @@ export function DeckList() {
             <span className="legend-dot" aria-hidden="true" />
             暗記済み / 合計
           </p>
-          <ul className="list">
+          <ul className="list" onKeyDown={moveFocus}>
             {decks.data.map((d) => (
               <li key={d.id} className="list-row deck-row">
                 {/* 名前とバーの領域全体がリンク。読み上げはデッキ名だけ */}
-                <Link className="deck-main" to={`/decks/${d.id}`}>
+                <Link
+                  ref={d.id === focusId ? focusOnce : undefined}
+                  className="deck-main"
+                  to={`/decks/${d.id}`}
+                >
                   <span className="deck-name">{d.name}</span>
                   <span className="learned-bar" aria-hidden="true">
                     <span
@@ -91,9 +103,15 @@ export function DeckList() {
           <p className="count muted">
             デッキを作って、覚えたいカードを追加しましょう。
           </p>
-          <button type="button" className="btn primary" onClick={openCreate}>
+          <button
+            ref={focusOnce}
+            type="button"
+            className="btn primary"
+            onClick={openCreate}
+          >
             <Plus />
             最初のデッキを作る
+            <kbd className="wide-only">N</kbd>
           </button>
         </div>
       )}
@@ -120,4 +138,17 @@ export function DeckList() {
       )}
     </>
   );
+}
+
+// ↑↓ でデッキのリンクの間を移る（Tab だと「…」メニューのボタンも挟む）
+function moveFocus(e: KeyboardEvent<HTMLUListElement>) {
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+  const links = [
+    ...e.currentTarget.querySelectorAll<HTMLElement>(".deck-main"),
+  ];
+  const i = links.indexOf(e.target as HTMLElement);
+  const next = i >= 0 && links[i + (e.key === "ArrowDown" ? 1 : -1)];
+  if (!next) return;
+  e.preventDefault();
+  next.focus();
 }

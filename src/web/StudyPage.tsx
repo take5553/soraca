@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { isNotFound } from "./api";
 import { CardDialog } from "./CardDialog";
-import { actionFor, hasModifier, KeyCombo, loadKeys } from "./keys";
+import { actionFor, comboText, hasModifier, KeyCombo, loadKeys } from "./keys";
 import { LoadError, Loading } from "./Loading";
 import { useDeck, useSetLearned } from "./queries";
 import { loadPrefs, studyQueue } from "./study";
@@ -64,8 +64,17 @@ export function StudyPage() {
     if (card && deck.data) setLearned(deck.data, card, !card.learned);
   }
 
+  // 「終了！」ではパッドを出さないので、開閉もしない
+  function togglePadKey() {
+    if (!done) togglePad();
+  }
+
+  function edit() {
+    if (card) setEditing(true);
+  }
+
   // キー操作（初期値は ⌘/Ctrl + Enter = 進む、+ Shift + Enter = 戻る、+ Shift + Space = 暗記済みの
-  // 切り替え。keys.tsx）。読み込み中・モーダル（編集・未送信の一覧）を開いている間は効かない。
+  // 切り替え、+ K = 書き出しパッドの開閉、+ E = 編集。keys.tsx）。読み込み中・モーダル（編集・未送信の一覧）を開いている間は効かない。
   // 入力欄（書き出しパッド）では、文字の入力とぶつからない Ctrl・⌘・Alt つきの割り当てだけ効く
   useEffect(() => {
     if (!n) return;
@@ -76,7 +85,9 @@ export function StudyPage() {
       const typing = (e.target as Element).closest?.("input, textarea, select");
       if (typing && !hasModifier(keys[action])) return;
       e.preventDefault();
-      ({ forward, backward, toggleLearned })[action]();
+      ({ forward, backward, toggleLearned, togglePad: togglePadKey, edit })[
+        action
+      ]();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -120,7 +131,7 @@ export function StudyPage() {
                 type="button"
                 className="icon-btn tool-btn"
                 aria-label="書き出しパッド"
-                title="書き出しパッド"
+                title={`書き出しパッド（${comboText(keys.togglePad)}）`}
                 aria-pressed={padOpen}
                 onClick={togglePad}
               >
@@ -130,7 +141,8 @@ export function StudyPage() {
                 type="button"
                 className="icon-btn tool-btn"
                 aria-label="このカードを編集"
-                onClick={() => setEditing(true)}
+                title={`編集（${comboText(keys.edit)}）`}
+                onClick={edit}
               >
                 <Pencil size={20} />
               </button>
