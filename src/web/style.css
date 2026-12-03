@@ -309,6 +309,12 @@ kbd {
   background: var(--primary-fill);
   border-color: var(--primary-fill);
 }
+/* 塗りのボタンの中のショートカットの案内は色を反転する */
+.btn.primary kbd {
+  color: var(--primary-fill);
+  background: var(--on-primary-fill);
+  border-color: transparent;
+}
 .btn.danger {
   color: var(--danger);
 }
@@ -739,6 +745,9 @@ kbd {
 .switch-label {
   font-size: var(--text-label);
   font-weight: 600;
+}
+.switch-label .wide-only {
+  margin-left: var(--space-8);
 }
 .switch {
   appearance: none;

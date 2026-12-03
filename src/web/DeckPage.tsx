@@ -1,6 +1,7 @@
-// デッキ詳細（/decks/:id）。カードの一覧・表示・追加・編集・削除・暗記済みの切り替え
+// デッキ詳細（/decks/:id）。カードの一覧・表示・追加・編集・削除・暗記済みの切り替え。
+// N でカードを追加、S で学習の設定を開く
 import { Check, ChevronLeft, Pencil, Play, Plus, Trash, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { isNotFound } from "./api";
 import { CardDialog } from "./CardDialog";
@@ -10,6 +11,7 @@ import { LoadError, Loading } from "./Loading";
 import { Menu } from "./Menu";
 import { type Card, useDeck, useDeleteCard, useSetLearned } from "./queries";
 import { StudyDialog } from "./StudyDialog";
+import { lastDeck, useFocusOnce, useShortcuts } from "./shortcuts";
 
 // 改行は半角スペースにして 1 行で出す（長ければ CSS の .line で「…」に省略）
 const oneLine = (s: string) => s.replace(/\r?\n/g, " ");
@@ -27,6 +29,15 @@ export function DeckPage() {
     | { type: "study" }
     | null
   >(null);
+  useEffect(() => {
+    lastDeck.id = id;
+  }, [id]);
+  const cardCount = deck.data?.cards.length ?? 0;
+  const addCard = () => setModal({ type: "card", card: null });
+  const openStudy = () => cardCount > 0 && setModal({ type: "study" });
+  useShortcuts({ n: addCard, s: openStudy });
+  // 開いたら「学習を始める」（カードがなければ「最初のカードを追加」）にフォーカスを置く
+  const focusOnce = useFocusOnce();
 
   if (isNotFound(deck.error)) return <Navigate to="/decks" replace />;
 
@@ -50,7 +61,6 @@ export function DeckPage() {
 
   const cards = deck.data.cards.toReversed(); // 新しい順
   const learned = cards.filter((c) => c.learned).length;
-  const addCard = () => setModal({ type: "card", card: null });
 
   return (
     <>
@@ -66,15 +76,18 @@ export function DeckPage() {
           <button type="button" className="btn" onClick={addCard}>
             <Plus />
             カードを追加
+            <kbd className="wide-only">N</kbd>
           </button>
           {cards.length > 0 && (
             <button
+              ref={focusOnce}
               type="button"
               className="btn primary"
-              onClick={() => setModal({ type: "study" })}
+              onClick={openStudy}
             >
               <Play />
               学習を始める
+              <kbd className="wide-only">S</kbd>
             </button>
           )}
         </div>
@@ -134,9 +147,15 @@ export function DeckPage() {
           <p className="count muted">
             表に問題、裏に答えを書いて、カードを追加しましょう。
           </p>
-          <button type="button" className="btn primary" onClick={addCard}>
+          <button
+            ref={focusOnce}
+            type="button"
+            className="btn primary"
+            onClick={addCard}
+          >
             <Plus />
             最初のカードを追加
+            <kbd className="wide-only">N</kbd>
           </button>
         </div>
       )}

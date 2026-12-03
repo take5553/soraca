@@ -5,13 +5,21 @@ import { z } from "zod";
 
 export const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
 
-export const actions = ["forward", "backward", "toggleLearned"] as const;
+export const actions = [
+  "forward",
+  "backward",
+  "toggleLearned",
+  "togglePad",
+  "edit",
+] as const;
 export type Action = (typeof actions)[number];
 
 export const actionLabels: Record<Action, string> = {
   forward: "進む（答えを表示・次へ）",
   backward: "戻る",
   toggleLearned: "暗記済みを切り替え",
+  togglePad: "書き出しパッドを開く・閉じる",
+  edit: "カードを編集",
 };
 
 const comboSchema = z.object({
@@ -34,11 +42,14 @@ export const mod = (key: string, shift = false): Combo => ({
 });
 
 // 書き出しパッド（WritingPad.tsx）で書いている間も使えるように、文字の入力とぶつからない
-// ⌘/Ctrl つきにする（ADR 0011）。戻るは進むに Shift を足したもの
+// ⌘/Ctrl つきにする（ADR 0011）。戻るは進むに Shift を足したもの。
+// パッドは「書く（Kaku）」の K、編集は Edit の E（ADR 0012）
 export const defaultKeys: Keys = {
   forward: mod("Enter"),
   backward: mod("Enter", true),
   toggleLearned: mod(" ", true),
+  togglePad: mod("K"),
+  edit: mod("E"),
 };
 
 const KEY = "soraca:keys";
@@ -49,6 +60,8 @@ const keysSchema = z
     forward: comboSchema,
     backward: comboSchema,
     toggleLearned: comboSchema,
+    togglePad: comboSchema,
+    edit: comboSchema,
   })
   .refine((keys) =>
     actions.every((a, i) =>

@@ -23,9 +23,17 @@ export function Modal({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  // 閉じるときは要素ごと消す（close() を呼ぶと close イベントが後から届き、開き直した直後に閉じてしまう）
+  const opener = useRef<Element | null>(null);
+  // 閉じるときは要素ごと消す（close() を呼ぶと close イベントが後から届き、開き直した直後に閉じてしまう）。
+  // 要素ごと消すとブラウザがフォーカスを戻さないので、開く前にフォーカスのあった要素へ戻す（残っていれば）。
+  // 開発時の StrictMode で effect が 2 回動いても、最初に覚えた要素を使う
   useEffect(() => {
+    opener.current ??= document.activeElement;
     if (!ref.current?.open) ref.current?.showModal();
+    return () => {
+      const el = opener.current;
+      if (el instanceof HTMLElement && el.isConnected) el.focus();
+    };
   }, []);
   return (
     <dialog

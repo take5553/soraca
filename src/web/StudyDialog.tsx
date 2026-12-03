@@ -1,6 +1,7 @@
-// 学習の設定のモーダル。「開始」したときの設定を覚えて学習画面へ
+// 学習の設定のモーダル。「開始」したときの設定を覚えて学習画面へ。
+// 設定は前回のものを覚えているので、開いたら「開始」にフォーカスを置き Enter ですぐ始められるようにする
 import { Play } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Modal, ModalFooter, submitOnModEnter } from "./Modal";
 import type { Deck } from "./queries";
@@ -16,6 +17,9 @@ export function StudyDialog({
   const navigate = useNavigate();
   const [prefs, setPrefs] = useState(loadPrefs);
   const count = inScope(deck.cards, prefs).length;
+  const startRef = useRef<HTMLButtonElement>(null);
+  // Modal（子）の effect で開いたあとに動く（開くと最初の入力欄にフォーカスが移るため）
+  useEffect(() => startRef.current?.focus(), []);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -60,7 +64,12 @@ export function StudyDialog({
           <button type="button" className="btn" onClick={onClose}>
             閉じる
           </button>
-          <button type="submit" className="btn primary" disabled={!count}>
+          <button
+            ref={startRef}
+            type="submit"
+            className="btn primary"
+            disabled={!count}
+          >
             <Play />
             開始
           </button>

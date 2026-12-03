@@ -1,12 +1,22 @@
-// カードの追加・編集のモーダル。card を渡すと編集
+// カードの追加・編集のモーダル。card を渡すと編集。
+// キーボードだけで使えるように、Tab は表と裏の入力欄の間だけを行き来し、連続作成は ⌘/Ctrl + Shift + Space で切り替える
 import { Check } from "lucide-react";
-import { type FormEvent, useId, useRef, useState } from "react";
+import {
+  type FormEvent,
+  type KeyboardEvent,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { cardInput } from "../shared/schema";
+import { comboFromEvent, KeyCombo, mod, sameCombo } from "./keys";
 import { Modal, ModalFooter, submitOnModEnter } from "./Modal";
 import { type Card, useAddCard, useUpdateCard } from "./queries";
 
 // 「連続作成」のスイッチ（ページを開いている間だけ覚える）
 let keepAdding = false;
+// 連続作成の切り替え。入力欄の中でも効くように ⌘/Ctrl つき（学習画面の「暗記済みを切り替え」の初期値と同じ）
+const keepKey = mod(" ", true);
 
 export function CardDialog({
   deckId,
@@ -24,6 +34,7 @@ export function CardDialog({
   const [keep, setKeep] = useState(keepAdding);
   const [added, setAdded] = useState(0);
   const frontRef = useRef<HTMLTextAreaElement>(null);
+  const backRef = useRef<HTMLTextAreaElement>(null);
   const id = useId();
 
   async function submit(e: FormEvent) {
@@ -48,6 +59,29 @@ export function CardDialog({
     frontRef.current?.focus();
   }
 
+  function onKeyDown(e: KeyboardEvent<HTMLFormElement>) {
+    submitOnModEnter(e);
+    if (e.nativeEvent.isComposing) return;
+    const combo = comboFromEvent(e.nativeEvent);
+    if (!card && combo && sameCombo(combo, keepKey)) {
+      e.preventDefault();
+      setKeep(!keep);
+      return;
+    }
+    // Tab・Shift + Tab は表と裏の間を行き来する（ボタン・スイッチには移らない。
+    // 確定・閉じる・連続作成はキーで操作する）
+    if (e.key !== "Tab" || e.ctrlKey || e.metaKey || e.altKey) return;
+    const other =
+      e.target === frontRef.current
+        ? backRef.current
+        : e.target === backRef.current
+          ? frontRef.current
+          : null;
+    if (!other) return;
+    e.preventDefault();
+    other.focus();
+  }
+
   return (
     <Modal
       title={card ? "カードを編集" : "カードを追加"}
@@ -67,7 +101,7 @@ export function CardDialog({
       fullOnPhone
       onClose={onClose}
     >
-      <form onSubmit={submit} onKeyDown={submitOnModEnter}>
+      <form onSubmit={submit} onKeyDown={onKeyDown}>
         <div className="field">
           <label htmlFor={`${id}-front`}>表（問題）</label>
           <textarea
@@ -83,6 +117,7 @@ export function CardDialog({
           <label htmlFor={`${id}-back`}>裏（答え）</label>
           <textarea
             id={`${id}-back`}
+            ref={backRef}
             required
             rows={3}
             value={back}
@@ -100,7 +135,12 @@ export function CardDialog({
               onChange={(e) => setKeep(e.target.checked)}
             />
             <span>
-              <span className="switch-label">連続作成</span>
+              <span className="switch-label">
+                連続作成
+                <span className="wide-only">
+                  <KeyCombo combo={keepKey} />
+                </span>
+              </span>
               <span className="caption muted">
                 追加したあとも閉じずに、続けて入力できます
               </span>
