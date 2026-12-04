@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Download, LogOut, Settings, Upload } from "lucide-react";
 import { useRef } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { AppMark } from "./AppMark";
 import { authClient } from "./auth";
 import { exportBackup, importBackup } from "./backup";
@@ -44,13 +44,14 @@ export function AppHeader() {
   );
 }
 
-// メニューの「設定」（設定画面へ）
+// メニューの「設定」（設定画面へ）。設定画面で選んでも履歴を増やさない（「戻る」で設定画面に戻らないように）
 function useSettingsItem() {
   const navigate = useNavigate();
+  const here = useLocation().pathname === "/settings";
   return {
     label: "設定",
     icon: Settings,
-    onSelect: () => navigate("/settings"),
+    onSelect: () => here || navigate("/settings"),
   };
 }
 
