@@ -11,7 +11,7 @@ const db = drizzle(env.DB);
 // ユーザーを作り、そのユーザーでログインしている状態の API クライアントを返す
 async function login() {
   const id = crypto.randomUUID();
-  await db.insert(user).values({ id, email: `${id}@example.com` });
+  await db.insert(user).values({ id, name: id, email: `${id}@example.com` });
   const app = new Hono<DataEnv>()
     .use(async (c, next) => {
       c.set("db", db);

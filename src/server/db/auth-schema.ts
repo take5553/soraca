@@ -1,16 +1,16 @@
 // Better Auth が使うテーブル（ユーザー・セッション・ログイン方法・検証用トークン）。
-// Better Auth の CLI（npx auth generate）で生成したものから、保存しない項目（ユーザーの名前とアイコン、
-// ログイン方法のトークン類）を消している（ADR 0013。src/server/auth.ts で書き込む前に取り除く）。
-// Better Auth のプラグインや項目を足して作り直したら、これらは消し直す
+// Better Auth の CLI（npx auth generate）で生成したもの。Better Auth のプラグインや項目を足したら作り直す
 import { relations, sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const user = sqliteTable("user", {
   id: text("id").primaryKey(),
+  name: text("name").notNull(),
   email: text("email").notNull().unique(),
   emailVerified: integer("email_verified", { mode: "boolean" })
     .default(false)
     .notNull(),
+  image: text("image"),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
     .notNull(),
@@ -50,6 +50,16 @@ export const account = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: integer("access_token_expires_at", {
+      mode: "timestamp_ms",
+    }),
+    refreshTokenExpiresAt: integer("refresh_token_expires_at", {
+      mode: "timestamp_ms",
+    }),
+    scope: text("scope"),
     password: text("password"),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)

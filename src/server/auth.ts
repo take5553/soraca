@@ -26,38 +26,48 @@ export function createAuth(db: Db, config: AuthConfig) {
       },
     },
     // 保存するのはログインに要るものだけにする（ADR 0013）。GitHub の名前とアイコン、GitHub の API を
-    // 呼ぶためのトークンは使わないので、書き込む前に取り除く（DB にも列がない。db/auth-schema.ts）
+    // 呼ぶためのトークンは使わないので、書き込む前に取り除く。列は Better Auth が起動時に
+    // スキーマを確かめるので残し、空のままにする（名前は必須の列なので空文字）
     databaseHooks: {
       user: {
         create: {
           before: async (user) => ({
-            data: { ...user, name: undefined, image: undefined },
+            data: { ...user, ...withoutProfile, name: "" },
           }),
+        },
+        update: {
+          before: async (user) => ({ data: { ...user, ...withoutProfile } }),
         },
       },
       account: {
         create: {
           before: async (account) => ({
-            data: {
-              ...account,
-              accessToken: undefined,
-              refreshToken: undefined,
-              idToken: undefined,
-              accessTokenExpiresAt: undefined,
-              refreshTokenExpiresAt: undefined,
-              scope: undefined,
-            },
+            data: { ...account, ...withoutTokens },
+          }),
+        },
+        update: {
+          before: async (account) => ({
+            data: { ...account, ...withoutTokens },
           }),
         },
       },
     },
-    // 再ログインでトークンを書き直さない
-    account: { updateAccountOnSignIn: false },
     user: { validateUserInfo: allowOnly(config.allowedEmails) },
   });
 }
 
 export type Auth = ReturnType<typeof createAuth>;
+
+// 書き込む値から取り除く項目（undefined にした項目は Better Auth が書かない）
+const withoutProfile = { name: undefined, image: undefined };
+const withoutTokens = {
+  accessToken: undefined,
+  refreshToken: undefined,
+  idToken: undefined,
+  accessTokenExpiresAt: undefined,
+  refreshTokenExpiresAt: undefined,
+  scope: undefined,
+};
 
 // Better Auth の user.validateUserInfo に渡す許可リスト。登録・ログイン方法の追加・
 // GitHub での再ログインのたびに呼ばれる。弾くと画面へ ?error=not_allowed 付きで戻る
