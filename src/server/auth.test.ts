@@ -14,7 +14,7 @@ const auth = createAuth(db, {
   allowedEmails: [],
 });
 
-describe("P3-3 許可リスト", () => {
+describe("許可リスト", () => {
   const validate = allowOnly(["Me@example.com"]);
 
   it("許可したメールなら通す（大文字小文字は区別しない）", () => {
@@ -36,7 +36,7 @@ describe("P3-3 許可リスト", () => {
   });
 });
 
-describe("P3-3 GitHub から戻った直後の許可リスト", () => {
+describe("GitHub から戻った直後の許可リスト", () => {
   // 初めての人に同意画面を出す前に弾けているか（ユーザーを作るときの validateUserInfo より前）
   const getAccountFields = createAuth(db, {
     secret: "test-secret-test-secret-test-secret",
