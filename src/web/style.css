@@ -163,6 +163,14 @@ kbd {
 .app-name .app-mark {
   margin-right: var(--space-8);
 }
+/* ヘッダーとログイン画面のアプリ名のリンク。見た目は見出しのまま */
+.title-link {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  color: inherit;
+  text-decoration: none;
+}
 /* ゲストのときアプリ名の横に出す */
 .guest-badge {
   margin-left: var(--space-8);

@@ -1,4 +1,4 @@
-// 画面上部のバー。左にアプリ名、右に未送信の件数（あれば）と「…」メニュー（バックアップの保存・復元、ログアウト）。
+// 画面上部のバー。左にアプリ名（押すとデッキ一覧へ）、右に未送信の件数（あれば）と「…」メニュー（バックアップの保存・復元、ログアウト）。
 // ゲストのときは、アプリ名の横に「ゲスト」と、メニューに「ゲストを終了」だけを出す。
 // どちらのメニューにもテーマの選択肢と「キー操作」（学習画面のキーの割り当て）を出す
 import { useQueryClient } from "@tanstack/react-query";
@@ -13,6 +13,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useRef, useState } from "react";
+import { Link } from "react-router";
 import { AppMark } from "./AppMark";
 import { authClient } from "./auth";
 import { exportBackup, importBackup } from "./backup";
@@ -29,8 +30,10 @@ export function AppHeader() {
     <header className="app-bar">
       <div className="app-bar-inner">
         <span className="app-name">
-          <AppMark size={24} />
-          Soraca
+          <Link className="title-link" to="/decks">
+            <AppMark size={24} />
+            Soraca
+          </Link>
           {guest && (
             <span className="guest-badge">
               ゲスト
