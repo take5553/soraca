@@ -36,6 +36,35 @@ describe("許可リスト", () => {
   });
 });
 
+describe("GitHub から戻った直後の許可リスト", () => {
+  // 初めての人に同意画面を出す前に弾けているか（ユーザーを作るときの validateUserInfo より前）
+  const getAccountFields = createAuth(db, {
+    secret: "test-secret-test-secret-test-secret",
+    baseURL: "http://localhost",
+    github: { clientId: "id", clientSecret: "secret" },
+    allowedEmails: ["me@example.com"],
+  }).options.socialProviders.github.getAccountFields;
+  const tokens = { accessToken: "token" };
+
+  it("許可したメールなら通す（保存する項目は足さない）", async () => {
+    expect(
+      await getAccountFields?.(tokens, {
+        email: "me@example.com",
+        emailVerified: true,
+      }),
+    ).toBeNull();
+  });
+
+  it("許可していないメールは not_allowed で弾く", async () => {
+    await expect(async () =>
+      getAccountFields?.(tokens, {
+        email: "other@example.com",
+        emailVerified: true,
+      }),
+    ).rejects.toMatchObject({ body: { code: "not_allowed" } });
+  });
+});
+
 describe("ログインで保存しないもの", () => {
   it("名前・アイコン・トークンは作るときも更新するときも保存しない", async () => {
     const ctx = await auth.$context;
