@@ -1,10 +1,12 @@
 // 管理画面。ユーザーの一覧（件数まで。デッキ名やカードの中身は出さない）・招待・削除の通知・削除
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { Mail, MailCheck, Trash } from "lucide-react";
 import { type FormEvent, useState } from "react";
 // 見出しのアイコンは本体と同じ色のもの（favicon はグレーにした admin/public/favicon.svg）
 import appMark from "../../../public/favicon.svg";
 import { call } from "../../../src/web/api";
 import { ConfirmDeleteDialog } from "../../../src/web/ConfirmDialog";
+import { Menu } from "../../../src/web/Menu";
 import { NOTICE_MS } from "../shared/notice";
 import { client } from "./api";
 import { noticeMailto } from "./notice";
@@ -69,7 +71,10 @@ export function App() {
             <tbody>
               {users.data.map((u) => (
                 <tr key={u.id}>
-                  <td>{u.email}</td>
+                  {/* 長いアドレスは列の幅で「…」に省略し、乗せると全体を出す */}
+                  <td className="admin-email" title={u.email}>
+                    {u.email}
+                  </td>
                   <td>{date(u.createdAt)}</td>
                   <td>
                     {u.lastActiveAt === null ? (
@@ -94,36 +99,43 @@ export function App() {
                   </td>
                   <td className="num">{u.decks}</td>
                   <td className="num">{u.cards}</td>
-                  <td>
+                  <td className="admin-actions">
                     {/* 消せる・知らせられる条件はサーバーが決める（docs/guarantees.md の P4-2） */}
-                    <div className="admin-actions">
-                      {u.deletable ? (
-                        <button
-                          type="button"
-                          className="btn danger"
-                          onClick={() => setDeleting(u)}
-                        >
-                          削除
-                        </button>
-                      ) : (
-                        u.inactive &&
-                        !noticePending(u) && (
-                          <>
-                            <a className="btn" href={noticeMailto(u.email)}>
-                              通知メールを書く
-                            </a>
-                            <button
-                              type="button"
-                              className="btn"
-                              disabled={notice.isPending}
-                              onClick={() => notice.mutate(u.id)}
-                            >
-                              送ったので記録
-                            </button>
-                          </>
-                        )
-                      )}
-                    </div>
+                    {u.deletable ? (
+                      <Menu
+                        label={`${u.email}の操作`}
+                        items={[
+                          {
+                            label: "削除する",
+                            icon: Trash,
+                            danger: true,
+                            onSelect: () => setDeleting(u),
+                          },
+                        ]}
+                      />
+                    ) : (
+                      u.inactive &&
+                      !noticePending(u) && (
+                        <Menu
+                          label={`${u.email}の操作`}
+                          items={[
+                            {
+                              label: "通知メールを書く",
+                              icon: Mail,
+                              // 管理者のメールアプリが開く（mailto:）
+                              onSelect: () => {
+                                location.href = noticeMailto(u.email);
+                              },
+                            },
+                            {
+                              label: "送ったので記録",
+                              icon: MailCheck,
+                              onSelect: () => notice.mutate(u.id),
+                            },
+                          ]}
+                        />
+                      )
+                    )}
                   </td>
                 </tr>
               ))}

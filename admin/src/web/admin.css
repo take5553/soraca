@@ -35,8 +35,8 @@
 .admin-invite .admin-error {
   flex-basis: 100%;
 }
+/* 横スクロールの枠にはしない（中の「…」メニューが切れる）。はみ出さないよう、メールアドレスの列で幅を調整する */
 .admin-table-wrap {
-  overflow-x: auto;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -62,8 +62,14 @@
 .admin-table .num {
   text-align: right;
 }
-.admin-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-8);
+/* メールアドレスの列は、ほかの列の残りの幅を使い、入らなければ「…」で省略する */
+.admin-table .admin-email {
+  width: 100%;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.admin-table .admin-actions {
+  width: var(--size-touch-min);
+  padding-block: 0;
 }
