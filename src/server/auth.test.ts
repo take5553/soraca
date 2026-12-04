@@ -119,7 +119,7 @@ describe("ログインで保存しないもの", () => {
 });
 
 describe("アカウントの削除", () => {
-  it("ユーザーを消すと、ログイン方法・セッション・デッキ・カードも消える", async () => {
+  it("P4-1 ユーザーを消すと、ログイン方法・セッション・デッキ・カードも消える", async () => {
     const ctx = await auth.$context;
     const { user } = await ctx.internalAdapter.createOAuthUser(
       { name: "", email: "del@example.com", emailVerified: true },

@@ -76,7 +76,7 @@ describe("デッキとカード", () => {
     expect(res.status).toBe(400);
   });
 
-  it("他のユーザーのデッキ・カードは読めず、変えられない", async () => {
+  it("P1-1 他のユーザーのデッキ・カードは読めず、変えられない", async () => {
     const owner = await login();
     const other = await login();
     const deck = await createDeck(owner, "mine");
