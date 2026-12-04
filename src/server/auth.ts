@@ -1,7 +1,7 @@
 // ログイン（Better Auth）。設定値は起動部分（src/worker.ts）から受け取る
 import { betterAuth, createLogger } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { createAuthMiddleware, isAPIError } from "better-auth/api";
+import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import type { Db } from "./app";
 import * as schema from "./db/auth-schema";
 
@@ -14,6 +14,7 @@ export type AuthConfig = {
 };
 
 export function createAuth(db: Db, config: AuthConfig) {
+  const validateUserInfo = allowOnly(config.allowedEmails);
   return betterAuth({
     secret: config.secret,
     baseURL: config.baseURL,
@@ -26,6 +27,19 @@ export function createAuth(db: Db, config: AuthConfig) {
         // 初めての人は登録せずに戻す（受け取った情報は保存しない）。戻り先は下の hooks で同意画面にする。
         // 画面で同意を得てから requestSignUp を付けてログインし直すと登録する
         disableImplicitSignUp: true,
+        // 許可リストは下の validateUserInfo でユーザーを作るときにも確かめるが、初めての人はその前に同意画面へ
+        // 回るので、GitHub から戻った直後にも確かめて、許可していない人には同意画面を出さずに弾く。
+        // この時点で弾く専用の口はないが、getAccountFields は GitHub から戻るたびに（ユーザーを探す前に）呼ばれ、
+        // APIError の code を ?error= に付けて戻すので、ここで確かめる。保存する項目は足さない（null）
+        getAccountFields: (_tokens, userInfo) => {
+          const rejected = validateUserInfo({ user: userInfo });
+          if (rejected)
+            throw new APIError("FORBIDDEN", {
+              code: rejected.error,
+              message: rejected.errorDescription,
+            });
+          return null;
+        },
       },
     },
     // 保存するのはログインに要るものだけにする（ADR 0013）。GitHub の名前とアイコン、GitHub の API を
@@ -56,7 +70,7 @@ export function createAuth(db: Db, config: AuthConfig) {
       },
     },
     user: {
-      validateUserInfo: allowOnly(config.allowedEmails),
+      validateUserInfo,
       // アカウントの削除（ADR 0014）。ログインから 1 日（freshAge の既定）を過ぎたセッションでは
       // SESSION_EXPIRED で断るので、画面でログインし直してもらう。デッキとカードは
       // 外部キーの cascade で一緒に消える
@@ -109,7 +123,11 @@ const withoutTokens = {
 // GitHub での再ログインのたびに呼ばれる。弾くと画面へ ?error=not_allowed 付きで戻る
 export function allowOnly(emails: string[]) {
   const allowed = new Set(emails.map((e) => e.toLowerCase()));
-  return ({ user }: { user: { email?: string; emailVerified?: boolean } }) => {
+  return ({
+    user,
+  }: {
+    user: { email?: string | null; emailVerified?: boolean };
+  }) => {
     if (
       user.emailVerified &&
       user.email &&
