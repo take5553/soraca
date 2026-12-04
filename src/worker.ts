@@ -20,9 +20,6 @@ worker.use(async (c, next) => {
         clientId: c.env.GITHUB_CLIENT_ID,
         clientSecret: c.env.GITHUB_CLIENT_SECRET,
       },
-      allowedEmails: c.env.ALLOWED_EMAILS.split(",")
-        .map((e) => e.trim())
-        .filter(Boolean),
     }),
   );
   await next();

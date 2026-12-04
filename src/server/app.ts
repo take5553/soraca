@@ -5,6 +5,7 @@ import { Hono } from "hono";
 import type { Auth } from "./auth";
 import { backupApi } from "./backup";
 import { cardsApi } from "./cards";
+import { consentApi } from "./consent";
 import { decksApi } from "./decks";
 
 // SQLite 系の Drizzle の DB。D1 には transaction がないので、まとめて書くときは batch を使う
@@ -17,9 +18,11 @@ export type Db = BaseSQLiteDatabase<"async", unknown> & {
 
 // デッキ・カード・バックアップの API が使う値。userId はログイン中のユーザー
 export type DataEnv = { Variables: { db: Db; userId: string } };
-export type AppEnv = { Variables: { db: Db; auth: Auth; userId: string } };
+export type AppEnv = {
+  Variables: { db: Db; auth: Auth; userId: string; consented: boolean };
+};
 
-// ログインしていなければ 401。データの API はすべてログイン中のユーザーのデータだけを扱う
+// データの API はすべてログイン中のユーザーのデータだけを扱う
 export const dataApi = new Hono<DataEnv>()
   .route("/decks", decksApi)
   .route("/cards", cardsApi)
@@ -35,6 +38,14 @@ export const api = new Hono<AppEnv>()
     });
     if (!session) return c.json({ error: "ログインしてください" }, 401);
     c.set("userId", session.user.id);
+    c.set("consented", !!session.user.consentedAt);
+    await next();
+  })
+  // 同意の API は同意する前に呼ぶので、下の確認より前に置く（Hono は登録した順に通し、ここで応答を返す）
+  .route("/consent", consentApi)
+  // 同意するまではデータの API を弾く（ADR 0013）
+  .use(async (c, next) => {
+    if (!c.var.consented) return c.json({ error: "同意してください" }, 403);
     await next();
   })
   .route("/", dataApi);

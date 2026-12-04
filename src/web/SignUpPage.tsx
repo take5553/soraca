@@ -1,14 +1,32 @@
-// 初めてログインしたときの同意画面（/signup）。初めての人は GitHub からここへ戻ってくる（src/server/auth.ts）。
-// 同意するまでユーザーは作らない。同意したら GitHub でログインし直して登録する。同意しなければログイン画面に戻る
+// 初めてログインしたときの同意画面（/signup）。ログインして同意する前はここに閉じ込める（App.tsx）。
+// 同意したら日時を入れてデッキ一覧へ、同意しなければユーザーを消してログイン画面へ（src/server/consent.ts）
 import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
-import { useNavigate } from "react-router";
-import { LoginPanel, useGitHubSignIn } from "./LoginPanel";
+import { call, client } from "./api";
+import { authClient } from "./auth";
+import { LoginPanel } from "./LoginPanel";
 
 export function SignUpPage() {
+  const { refetch } = authClient.useSession();
+  const [pending, setPending] = useState<"agree" | "decline" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { pending, signIn } = useGitHubSignIn(setError);
-  const navigate = useNavigate();
+
+  // 終わったらセッションを読み直す。同意したらデッキ一覧へ、ユーザーを消したらログイン画面へ移る（App.tsx）
+  async function answer(agree: boolean) {
+    setPending(agree ? "agree" : "decline");
+    setError(null);
+    try {
+      await call(
+        agree ? client.consent.$post() : client.consent.decline.$post(),
+      );
+      await refetch();
+    } catch (e) {
+      setError(
+        `${agree ? "同意" : "削除"}できませんでした（${(e as Error).message}）。`,
+      );
+    }
+    setPending(null);
+  }
 
   return (
     <LoginPanel wide>
@@ -31,36 +49,35 @@ export function SignUpPage() {
             データは他の人に見られないようにしていますが、個人情報や機密情報は入力しないでください。個人情報や機密情報を入力・保存したことによるトラブルについて、制作者は一切の責任を負いません。
           </li>
           <li>
-            同意しない場合は、アカウントを作らず、受け取ったメールアドレスも保存せずに破棄して、ログイン画面に戻ります。
+            同意しない場合は、このアカウントを削除し（メールアドレスなども残しません）、ログイン画面に戻ります。
           </li>
         </ul>
         <div className="consent-actions">
           <button
             type="button"
             className="btn"
-            onClick={() => navigate("/login")}
-            disabled={pending}
+            onClick={() => answer(false)}
+            disabled={!!pending}
+            aria-busy={pending === "decline"}
           >
+            {pending === "decline" && <LoaderCircle className="spin" />}
             同意しない
           </button>
           <button
             type="button"
             className="btn primary"
-            onClick={() => {
-              setError(null);
-              signIn(true);
-            }}
-            disabled={pending}
-            aria-busy={pending}
+            onClick={() => answer(true)}
+            disabled={!!pending}
+            aria-busy={pending === "agree"}
           >
-            {pending && <LoaderCircle className="spin" />}
+            {pending === "agree" && <LoaderCircle className="spin" />}
             同意してはじめる
           </button>
         </div>
       </section>
       {error && (
         <p className="login-error" role="alert">
-          ログインに失敗しました（{error}）。
+          {error}
         </p>
       )}
     </LoginPanel>

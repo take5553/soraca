@@ -1,9 +1,10 @@
 // ログイン画面（/login）。パネル（LoginPanel.tsx）に「GitHub でログイン」、区切り線の下に「ゲストで試す」を置く。
-// 初めての人は GitHub から同意画面（/signup。SignUpPage.tsx）へ戻ってくる
+// 初めての人は、ログインした後に同意画面（/signup。SignUpPage.tsx）へ移る（App.tsx）
 import { LoaderCircle, UserRound } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { LoginPanel, useGitHubSignIn } from "./LoginPanel";
+import { authClient } from "./auth";
+import { LoginPanel } from "./LoginPanel";
 
 export function LoginPage() {
   // ログインに失敗すると Better Auth が ?error=… を付けてこの画面へ戻す
@@ -16,8 +17,8 @@ export function LoginPage() {
     <LoginPanel>
       {error && (
         <p className="login-error" role="alert">
-          {error === "not_allowed"
-            ? "このアカウントは登録が許可されていません。"
+          {error === "signup_disabled"
+            ? "このアカウントは招待されていません。"
             : `ログインに失敗しました（${error}）。`}
         </p>
       )}
@@ -26,7 +27,7 @@ export function LoginPage() {
         className="btn login-btn github-btn"
         onClick={() => {
           setError(null);
-          signIn(false);
+          signIn();
         }}
         disabled={pending}
         aria-busy={pending}
@@ -46,6 +47,39 @@ export function LoginPage() {
       </div>
     </LoginPanel>
   );
+}
+
+// ログインに失敗すると Better Auth が /login?error=… へ戻す。GitHub へ移る前に失敗したら onError に渡す
+function useGitHubSignIn(onError: (message: string) => void) {
+  // GitHub へ移るまでの間、ボタンにスピナーを出す
+  const [pending, setPending] = useState(false);
+
+  // GitHub の画面から「戻る」で bfcache から復元されたら、スピナーを消す
+  useEffect(() => {
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setPending(false);
+    };
+    addEventListener("pageshow", onPageShow);
+    return () => removeEventListener("pageshow", onPageShow);
+  }, []);
+
+  async function signIn() {
+    setPending(true);
+    // 成功すると GitHub へ移るので、スピナーを消すのは失敗したときだけ
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "github",
+        callbackURL: "/decks",
+        errorCallbackURL: "/login",
+      });
+      if (error) throw new Error(error.message ?? error.statusText);
+    } catch (e) {
+      setPending(false);
+      onError((e as Error).message);
+    }
+  }
+
+  return { pending, signIn };
 }
 
 // GitHub のロゴ（Octicons の mark-github-16。lucide にはブランドのアイコンがない）
