@@ -49,7 +49,7 @@ export function App() {
   });
 
   return (
-    <main className="page">
+    <main className="page admin-page">
       <div className="page-head">
         <h1 className="admin-title">
           <img
@@ -105,9 +105,9 @@ export function App() {
                     {u.deletionNotifiedAt !== null && noticePending(u) && (
                       <>
                         {date(u.deletionNotifiedAt)}
-                        <span className="muted">
-                          （{date(u.deletionNotifiedAt + NOTICE_MS)}
-                          から削除できる）
+                        <span className="admin-sub muted">
+                          {date(u.deletionNotifiedAt + NOTICE_MS)}
+                          から削除できる
                         </span>
                       </>
                     )}
