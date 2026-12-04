@@ -21,7 +21,7 @@ export function App() {
   return (
     <main className="page">
       <div className="page-head">
-        <h1>Soraca 管理</h1>
+        <h1>Soraca Admin</h1>
       </div>
       <InviteForm />
       {users.isPending ? (

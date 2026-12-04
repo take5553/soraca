@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 // 管理画面のコードにしかない文字列（画面の見出しと、Access の JWT のヘッダー名）
-const ADMIN_MARKERS = ["Soraca 管理", "cf-access-jwt-assertion"];
+const ADMIN_MARKERS = ["Soraca Admin", "cf-access-jwt-assertion"];
 
 const files = (dir) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
