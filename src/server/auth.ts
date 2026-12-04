@@ -1,6 +1,7 @@
 // ログイン（Better Auth）。設定値は起動部分（src/worker.ts）から受け取る
 import { betterAuth, createLogger } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import type { Db } from "./app";
 import * as schema from "./db/auth-schema";
 
@@ -18,10 +19,11 @@ export function createAuth(db: Db, config: AuthConfig) {
     baseURL: config.baseURL,
     database: drizzleAdapter(db, { provider: "sqlite", schema }),
     logger: { log: logExceptSignUpDisabled },
+    hooks: { after: toSignUpConsent },
     socialProviders: {
       github: {
         ...config.github,
-        // 初めての人は登録せずに画面へ ?error=signup_disabled 付きで戻す（受け取った情報は保存しない）。
+        // 初めての人は登録せずに戻す（受け取った情報は保存しない）。戻り先は下の hooks で同意画面にする。
         // 画面で同意を得てから requestSignUp を付けてログインし直すと登録する
         disableImplicitSignUp: true,
       },
@@ -64,6 +66,21 @@ export function createAuth(db: Db, config: AuthConfig) {
 }
 
 export type Auth = ReturnType<typeof createAuth>;
+
+// 初めての人を登録せずに戻すとき、Better Auth はログインの失敗として errorCallbackURL に
+// ?error=signup_disabled を付けて戻す。失敗ではないので、そのリダイレクトを同意画面（/signup）へ差し替える
+const toSignUpConsent = createAuthMiddleware(async (ctx) => {
+  if (ctx.path !== "/callback/:id") return;
+  const returned = ctx.context.returned;
+  if (!isAPIError(returned)) return;
+  const location = new Headers(returned.headers).get("location");
+  if (
+    location &&
+    new URL(location, "http://localhost").searchParams.get("error") ===
+      "signup_disabled"
+  )
+    throw ctx.redirect("/signup");
+});
 
 // 初めての人を登録せずに戻すのは意図した動き（disableImplicitSignUp）だが、Better Auth は
 // そのたびに "signup_disabled" をエラーとして記録するので、それだけ捨てて残りは既定の出力に任せる

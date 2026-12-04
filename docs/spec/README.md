@@ -18,13 +18,14 @@ URL のパスで画面を切り替える（React Router。`src/web/App.tsx`）�
 | --- | --- | --- |
 | `/` | トップページ（LP） | 下記 |
 | `/login` | ログイン | [data.md](data.md) |
+| `/signup` | 初めてのログインの同意画面 | [data.md](data.md) |
 | `/guest` | ゲストを始めて `/decks` へ | [data.md](data.md) |
 | `/decks` | デッキ一覧 | [decks.md](decks.md) |
 | `/decks/<id>` | カード管理 | [cards.md](cards.md) |
 | `/decks/<id>/study` | 学習 | [study.md](study.md) |
 | `/settings` | 設定 | [settings.md](settings.md) |
 
-- `/`・`/login`・`/guest` はログインなしで開ける。それ以外のパスはログインもゲスト（[data.md](data.md) の「ゲスト」）もしていなければ `/login` へ移す。
+- `/`・`/login`・`/signup`・`/guest` はログインなしで開ける（`/login`・`/signup`・`/guest` はログイン済みなら `/decks` へ移す）。それ以外のパスはログインもゲスト（[data.md](data.md) の「ゲスト」）もしていなければ `/login` へ移す。
 - 不明なパスや存在しない（自分のものでない）デッキ ID は `/decks` に戻す。
 - トップページ（`src/web/LandingPage.tsx`・`LandingPage.css`）の構成：ヘッダー（ページ内リンク「特長」「使いみち」「使い方」はスマホでは隠す）・ファーストビュー（学習画面の見本。PC は画面とスマホを重ね、幅 960px 以下はスマホだけ）・特長・使いみち・使い方・最後の呼びかけ・フッター（© 2026 HAI Technology）。「はじめる」は `/decks` へ（ログインしていなければそこから `/login` へ）。ファーストビューに「ゲストで試す」（`/guest` へ）。ログインの状態は確かめないので、すぐに出る。
 

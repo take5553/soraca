@@ -10,16 +10,18 @@ import { LandingPage } from "./LandingPage";
 import { Loading } from "./Loading";
 import { LoginPage } from "./LoginPage";
 import { SettingsPage } from "./SettingsPage";
+import { SignUpPage } from "./SignUpPage";
 import { StudyPage } from "./StudyPage";
 import { UnsentProvider } from "./Unsent";
 
-// トップ（LP）とログインはログインなしで開ける。それ以外はログインかゲスト（guest.ts）が要る
+// トップ（LP）とログイン・同意画面はログインなしで開ける。それ以外はログインかゲスト（guest.ts）が要る
 export function App() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route element={<LoggedOutOnly />}>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignUpPage />} />
         <Route path="/guest" element={<StartGuest />} />
       </Route>
       <Route element={<RequireAuth />}>

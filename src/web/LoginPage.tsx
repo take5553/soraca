@@ -1,114 +1,50 @@
-// ログイン画面（/login）。ナビゲーションバーなしで、中央のパネルにアプリ名（押すとトップページへ）と「GitHub でログイン」、
-// 区切り線の下に「ゲストで試す」を置く。初めての人は GitHub から戻ってきたら同意画面（SignUpConsent.tsx）を出す
+// ログイン画面（/login）。パネル（LoginPanel.tsx）に「GitHub でログイン」、区切り線の下に「ゲストで試す」を置く。
+// 初めての人は GitHub から同意画面（/signup。SignUpPage.tsx）へ戻ってくる
 import { LoaderCircle, UserRound } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
-import { AppMark } from "./AppMark";
-import { authClient } from "./auth";
-import { SignUpConsent } from "./SignUpConsent";
+import { useState } from "react";
+import { Link } from "react-router";
+import { LoginPanel, useGitHubSignIn } from "./LoginPanel";
 
 export function LoginPage() {
   // ログインに失敗すると Better Auth が ?error=… を付けてこの画面へ戻す
   const [error, setError] = useState(() =>
     new URLSearchParams(location.search).get("error"),
   );
-  // GitHub へ移るまでの間、ボタンにスピナーを出す
-  const [pending, setPending] = useState(false);
-  const navigate = useNavigate();
-
-  // GitHub の画面から「戻る」で bfcache から復元されたら、スピナーを消す
-  useEffect(() => {
-    const onPageShow = (e: PageTransitionEvent) => {
-      if (e.persisted) setPending(false);
-    };
-    addEventListener("pageshow", onPageShow);
-    return () => removeEventListener("pageshow", onPageShow);
-  }, []);
-
-  // requestSignUp: 同意を得たので、初めての人ならユーザーを作る（なければ作らずに signup_disabled で戻る）
-  async function signIn(requestSignUp: boolean) {
-    setPending(true);
-    // 成功すると GitHub へ移るので、スピナーを消すのは失敗したときだけ
-    try {
-      const { error } = await authClient.signIn.social({
-        provider: "github",
-        callbackURL: "/decks",
-        errorCallbackURL: "/login",
-        requestSignUp,
-      });
-      if (error) throw new Error(error.message ?? error.statusText);
-    } catch (e) {
-      setPending(false);
-      setError((e as Error).message);
-    }
-  }
-
-  // 同意しなければ ?error=… を消して、ふつうのログイン画面に戻す
-  function decline() {
-    setError(null);
-    navigate("/login", { replace: true });
-  }
-
-  if (error === "signup_disabled")
-    return (
-      <main className="login">
-        <div className="login-panel wide">
-          <h1 className="login-title">
-            <Link className="title-link" to="/">
-              <AppMark size={32} />
-              Soraca
-            </Link>
-          </h1>
-          <SignUpConsent
-            pending={pending}
-            onAgree={() => signIn(true)}
-            onDecline={decline}
-          />
-        </div>
-      </main>
-    );
+  const { pending, signIn } = useGitHubSignIn(setError);
 
   return (
-    <main className="login">
-      <div className="login-panel">
-        <h1 className="login-title">
-          <Link className="title-link" to="/">
-            <AppMark size={32} />
-            Soraca
-          </Link>
-        </h1>
-        {error && (
-          <p className="login-error" role="alert">
-            {error === "not_allowed"
-              ? "このアカウントは登録が許可されていません。"
-              : `ログインに失敗しました（${error}）。`}
-          </p>
-        )}
-        <button
-          type="button"
-          className="btn login-btn github-btn"
-          onClick={() => {
-            setError(null);
-            signIn(false);
-          }}
-          disabled={pending}
-          aria-busy={pending}
-        >
-          {pending ? <LoaderCircle className="spin" /> : <GitHubMark />}
-          GitHub でログイン
-        </button>
-        <hr className="login-sep" />
-        <div className="login-guest">
-          <Link className="btn login-btn" to="/guest">
-            <UserRound />
-            ゲストで試す
-          </Link>
-          <p className="caption muted">
-            ログインなしでサンプルのデッキを試せます。データはタブを閉じると消えます。
-          </p>
-        </div>
+    <LoginPanel>
+      {error && (
+        <p className="login-error" role="alert">
+          {error === "not_allowed"
+            ? "このアカウントは登録が許可されていません。"
+            : `ログインに失敗しました（${error}）。`}
+        </p>
+      )}
+      <button
+        type="button"
+        className="btn login-btn github-btn"
+        onClick={() => {
+          setError(null);
+          signIn(false);
+        }}
+        disabled={pending}
+        aria-busy={pending}
+      >
+        {pending ? <LoaderCircle className="spin" /> : <GitHubMark />}
+        GitHub でログイン
+      </button>
+      <hr className="login-sep" />
+      <div className="login-guest">
+        <Link className="btn login-btn" to="/guest">
+          <UserRound />
+          ゲストで試す
+        </Link>
+        <p className="caption muted">
+          ログインなしでサンプルのデッキを試せます。データはタブを閉じると消えます。
+        </p>
       </div>
-    </main>
+    </LoginPanel>
   );
 }
 
