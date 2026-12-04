@@ -18,8 +18,12 @@ export function SignUpConsent({
         <li>
           ログインで保存するのは、
           <ul>
-            <li>GitHub アカウントのメールアドレス</li>
-            <li>GitHub のアカウント ID</li>
+            <li>
+              メールアドレス（ユーザーを見分けるためだけに使い、こちらからメールを送ることはありません）
+            </li>
+            <li>
+              ログインに使うサービス（GitHub・Google など）のアカウント ID
+            </li>
           </ul>
           です（名前やアイコンは保存しません）。
         </li>
