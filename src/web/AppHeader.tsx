@@ -1,29 +1,15 @@
-// 画面上部のバー。左にアプリ名（押すとデッキ一覧へ）、右に未送信の件数（あれば）と「…」メニュー（バックアップの保存・復元、ログアウト、アカウントの削除）。
-// ゲストのときは、アプリ名の横に「ゲスト」と、メニューに「ゲストを終了」だけを出す。
-// どちらのメニューにもテーマの選択肢と「キー操作」（学習画面のキーの割り当て）を出す
+// 画面上部のバー。左にアプリ名（押すとデッキ一覧へ）、右に未送信の件数（あれば）と「…」メニュー（設定、バックアップの保存・復元、ログアウト）。
+// ゲストのときは、アプリ名の横に「ゲスト」と、メニューに「設定」「ゲストを終了」だけを出す
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  Download,
-  Keyboard,
-  LogOut,
-  type LucideIcon,
-  Monitor,
-  Moon,
-  Sun,
-  Upload,
-  UserX,
-} from "lucide-react";
-import { useRef, useState } from "react";
-import { Link } from "react-router";
+import { Download, LogOut, Settings, Upload } from "lucide-react";
+import { useRef } from "react";
+import { Link, useNavigate } from "react-router";
 import { AppMark } from "./AppMark";
 import { authClient } from "./auth";
 import { exportBackup, importBackup } from "./backup";
-import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { endGuest, useIsGuest } from "./guest";
-import { KeysDialog } from "./KeysDialog";
 import { Menu } from "./Menu";
 import { findLearned } from "./queries";
-import { useTheme } from "./theme";
 import { UnsentButton } from "./Unsent";
 
 export function AppHeader() {
@@ -58,28 +44,13 @@ export function AppHeader() {
   );
 }
 
-function useThemeItems() {
-  const [theme, setTheme] = useTheme();
-  const item = (value: typeof theme, label: string, icon: LucideIcon) => ({
-    label,
-    icon,
-    checked: theme === value,
-    onSelect: () => setTheme(value),
-  });
-  return [
-    { heading: "テーマ" },
-    item("system", "システムに合わせる", Monitor),
-    item("light", "ライト", Sun),
-    item("dark", "ダーク", Moon),
-  ];
-}
-
-// メニューの「キー操作」と、それで開くモーダル
-function useKeysDialog() {
-  const [open, setOpen] = useState(false);
+// メニューの「設定」（設定画面へ）
+function useSettingsItem() {
+  const navigate = useNavigate();
   return {
-    item: { label: "キー操作", icon: Keyboard, onSelect: () => setOpen(true) },
-    dialog: open && <KeysDialog onClose={() => setOpen(false)} />,
+    label: "設定",
+    icon: Settings,
+    onSelect: () => navigate("/settings"),
   };
 }
 
@@ -87,41 +58,32 @@ function useKeysDialog() {
 // （次のゲストに前のデータを一瞬見せない）
 function GuestMenu() {
   const queryClient = useQueryClient();
-  const themeItems = useThemeItems();
-  const keysDialog = useKeysDialog();
+  const settingsItem = useSettingsItem();
   return (
-    <>
-      <Menu
-        label="メニュー"
-        items={[
-          ...themeItems,
-          "separator",
-          keysDialog.item,
-          "separator",
-          {
-            label: "ゲストを終了",
-            icon: LogOut,
-            onSelect: () => {
-              if (!confirm("ゲストのデータはすべて消えます。終了しますか？"))
-                return;
-              endGuest();
-              queryClient.removeQueries({ queryKey: ["guest"] });
-            },
+    <Menu
+      label="メニュー"
+      items={[
+        settingsItem,
+        "separator",
+        {
+          label: "ゲストを終了",
+          icon: LogOut,
+          onSelect: () => {
+            if (!confirm("ゲストのデータはすべて消えます。終了しますか？"))
+              return;
+            endGuest();
+            queryClient.removeQueries({ queryKey: ["guest"] });
           },
-        ]}
-      />
-      {keysDialog.dialog}
-    </>
+        },
+      ]}
+    />
   );
 }
 
 function AppMenu() {
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
-  const themeItems = useThemeItems();
-  const keysDialog = useKeysDialog();
-  const email = authClient.useSession().data?.user.email;
-  const [deleting, setDeleting] = useState(false);
+  const settingsItem = useSettingsItem();
 
   async function onImport(file: File) {
     try {
@@ -136,6 +98,8 @@ function AppMenu() {
       <Menu
         label="メニュー"
         items={[
+          settingsItem,
+          "separator",
           {
             label: "バックアップを保存（JSON）",
             icon: Download,
@@ -149,10 +113,6 @@ function AppMenu() {
             icon: Upload,
             onSelect: () => fileRef.current?.click(),
           },
-          "separator",
-          ...themeItems,
-          "separator",
-          keysDialog.item,
           "separator",
           {
             label: "ログアウト",
@@ -171,18 +131,8 @@ function AppMenu() {
               authClient.signOut();
             },
           },
-          {
-            label: "アカウントを削除",
-            icon: UserX,
-            danger: true,
-            onSelect: () => setDeleting(true),
-          },
         ]}
       />
-      {keysDialog.dialog}
-      {deleting && email && (
-        <DeleteAccountDialog email={email} onClose={() => setDeleting(false)} />
-      )}
       <input
         ref={fileRef}
         type="file"

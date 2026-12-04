@@ -9,6 +9,7 @@ import { endGuest, startGuest, useIsGuest } from "./guest";
 import { LandingPage } from "./LandingPage";
 import { Loading } from "./Loading";
 import { LoginPage } from "./LoginPage";
+import { SettingsPage } from "./SettingsPage";
 import { StudyPage } from "./StudyPage";
 import { UnsentProvider } from "./Unsent";
 
@@ -25,6 +26,7 @@ export function App() {
         <Route element={<PageLayout />}>
           <Route path="/decks" element={<DeckList />} />
           <Route path="/decks/:id" element={<DeckPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
         </Route>
         <Route path="/decks/:id/study" element={<StudyPage />} />
         <Route path="*" element={<Navigate to="/decks" replace />} />
@@ -82,7 +84,7 @@ function SessionLoading() {
   );
 }
 
-// デッキ一覧・デッキ詳細の枠（学習画面はヘッダーなしの全画面）
+// デッキ一覧・デッキ詳細・設定の枠（学習画面はヘッダーなしの全画面）
 function PageLayout() {
   return (
     <>

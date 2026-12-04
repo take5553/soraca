@@ -5,7 +5,8 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Modal, ModalFooter, submitOnModEnter } from "./Modal";
 import type { Deck } from "./queries";
-import { inScope, loadPrefs, type Prefs, savePrefs } from "./study";
+import { RadioCards } from "./RadioCards";
+import { inScope, loadPrefs, savePrefs } from "./study";
 
 export function StudyDialog({
   deck,
@@ -76,39 +77,5 @@ export function StudyDialog({
         </ModalFooter>
       </form>
     </Modal>
-  );
-}
-
-// 枠つきのラジオボタンを横に等分して並べる
-function RadioCards<T extends Prefs[keyof Prefs]>({
-  legend,
-  name,
-  value,
-  options,
-  onChange,
-}: {
-  legend: string;
-  name: string;
-  value: T;
-  options: [T, string][];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <fieldset className="radio-cards">
-      <legend>{legend}</legend>
-      <div className="radio-cards-options">
-        {options.map(([v, label]) => (
-          <label key={v} className="radio-card">
-            <input
-              type="radio"
-              name={name}
-              checked={value === v}
-              onChange={() => onChange(v)}
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
   );
 }

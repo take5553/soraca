@@ -25,7 +25,7 @@ export function StudyPage() {
   // 書き出しパッドの開閉。学習を終えるまで保つ（保存はしない）
   const [padOpen, setPadOpen] = useState(false);
   const padRef = useRef<HTMLTextAreaElement>(null);
-  // キー操作の割り当て（KeysDialog.tsx で変える）
+  // キー操作の割り当て（設定画面の KeysSettings.tsx で変える）
   const [keys] = useState(loadKeys);
 
   if (deck.data && !queue) setQueue(studyQueue(deck.data.cards, loadPrefs()));
