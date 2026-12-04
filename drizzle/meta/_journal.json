@@ -29,6 +29,20 @@
       "when": 1796389732661,
       "tag": "0003_consent_existing_users",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796424913216,
+      "tag": "0004_last_active",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796424913566,
+      "tag": "0005_last_active_existing_users",
+      "breakpoints": true
     }
   ]
 }

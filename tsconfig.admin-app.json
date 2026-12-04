@@ -15,5 +15,5 @@
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true
   },
-  "include": ["admin/src/web"]
+  "include": ["admin/src/web", "admin/src/shared"]
 }

@@ -49,7 +49,7 @@ make deploy-admin  # 管理画面をビルドして Cloudflare にデプロイ�
 
 ### 管理画面
 
-ユーザーの一覧・招待・招待の取り消しをする自分専用の画面です（[仕様](docs/spec/admin.md)・[ADR 0016](docs/adr/0016-admin-worker.md)）。本体とは別の Worker（`soraca-admin`）で、Cloudflare Access の内側に置きます。
+ユーザーの一覧・招待・長く使われていないアカウントの削除の通知と削除をする自分専用の画面です（[仕様](docs/spec/admin.md)・[ADR 0016](docs/adr/0016-admin-worker.md)・[ADR 0017](docs/adr/0017-inactive-account-deletion.md)）。本体とは別の Worker（`soraca-admin`）で、Cloudflare Access の内側に置きます。
 
 - 本体と管理画面は別々にデプロイします。DB のスキーマを変えたときは、本体（`make deploy`。マイグレーションを当てる）を先に出してから管理画面を出します。
 - `make dev-admin` は Access を通らないので、JWT を確かめません。

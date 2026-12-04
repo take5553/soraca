@@ -1,23 +1,34 @@
-// 管理画面。ユーザーの一覧（件数まで。デッキ名やカードの中身は出さない）・招待・招待の取り消し
+// 管理画面。ユーザーの一覧（件数まで。デッキ名やカードの中身は出さない）・招待・削除の通知・削除
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 // 見出しのアイコンは本体と同じ色のもの（favicon はグレーにした admin/public/favicon.svg）
 import appMark from "../../../public/favicon.svg";
 import { call } from "../../../src/web/api";
 import { ConfirmDeleteDialog } from "../../../src/web/ConfirmDialog";
+import { NOTICE_MS } from "../shared/notice";
 import { client } from "./api";
+import { noticeMailto } from "./notice";
 
 type User = Awaited<ReturnType<typeof listUsers>>[number];
 
 const listUsers = () => call(client.users.$get());
 const date = (ms: number) => new Date(ms).toLocaleDateString("ja-JP");
+// 知らせた後に使っていない（使ったら、その通知はもう効かない）
+const noticePending = (u: User) =>
+  u.deletionNotifiedAt !== null &&
+  u.lastActiveAt !== null &&
+  u.lastActiveAt < u.deletionNotifiedAt;
 
 export function App() {
   const users = useQuery({ queryKey: ["users"], queryFn: listUsers });
-  const [canceling, setCanceling] = useState<User>();
-  const cancel = useMutation({
+  const [deleting, setDeleting] = useState<User>();
+  const remove = useMutation({
     mutationFn: (id: string) =>
       call(client.users[":id"].$delete({ param: { id } })),
+  });
+  const notice = useMutation({
+    mutationFn: (id: string) =>
+      call(client.users[":id"].notice.$post({ param: { id } })),
   });
 
   return (
@@ -48,7 +59,8 @@ export function App() {
               <tr>
                 <th>メールアドレス</th>
                 <th>登録日</th>
-                <th>最終ログイン</th>
+                <th>最後に使った日</th>
+                <th>削除の通知</th>
                 <th className="num">デッキ</th>
                 <th className="num">カード</th>
                 <th />
@@ -60,25 +72,58 @@ export function App() {
                   <td>{u.email}</td>
                   <td>{date(u.createdAt)}</td>
                   <td>
-                    {u.lastLoginAt === null ? (
+                    {u.lastActiveAt === null ? (
                       <span className="muted">招待中</span>
                     ) : (
-                      date(u.lastLoginAt)
+                      date(u.lastActiveAt)
+                    )}
+                    {u.lastActiveAt !== null && u.consentedAt === null && (
+                      <span className="muted">（未同意）</span>
+                    )}
+                  </td>
+                  <td>
+                    {u.deletionNotifiedAt !== null && noticePending(u) && (
+                      <>
+                        {date(u.deletionNotifiedAt)}
+                        <span className="muted">
+                          （{date(u.deletionNotifiedAt + NOTICE_MS)}
+                          から削除できる）
+                        </span>
+                      </>
                     )}
                   </td>
                   <td className="num">{u.decks}</td>
                   <td className="num">{u.cards}</td>
                   <td>
-                    {/* 消せるのは一度もログインしていない人だけ（docs/guarantees.md の P4） */}
-                    {u.lastLoginAt === null && (
-                      <button
-                        type="button"
-                        className="btn danger"
-                        onClick={() => setCanceling(u)}
-                      >
-                        取り消す
-                      </button>
-                    )}
+                    {/* 消せる・知らせられる条件はサーバーが決める（docs/guarantees.md の P4-2） */}
+                    <div className="admin-actions">
+                      {u.deletable ? (
+                        <button
+                          type="button"
+                          className="btn danger"
+                          onClick={() => setDeleting(u)}
+                        >
+                          削除
+                        </button>
+                      ) : (
+                        u.inactive &&
+                        !noticePending(u) && (
+                          <>
+                            <a className="btn" href={noticeMailto(u.email)}>
+                              通知メールを書く
+                            </a>
+                            <button
+                              type="button"
+                              className="btn"
+                              disabled={notice.isPending}
+                              onClick={() => notice.mutate(u.id)}
+                            >
+                              送ったので記録
+                            </button>
+                          </>
+                        )
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -86,18 +131,27 @@ export function App() {
           </table>
         </div>
       )}
-      {cancel.isError && (
+      {notice.isError && (
         <p className="admin-error">
-          取り消せませんでした: {cancel.error.message}
+          記録できませんでした: {notice.error.message}
         </p>
       )}
-      {canceling && (
+      {remove.isError && (
+        <p className="admin-error">
+          削除できませんでした: {remove.error.message}
+        </p>
+      )}
+      {deleting && (
         <ConfirmDeleteDialog
-          title="招待を取り消す"
-          target={canceling.email}
-          message="このメールアドレスではログインできなくなります。"
-          onConfirm={() => cancel.mutateAsync(canceling.id)}
-          onClose={() => setCanceling(undefined)}
+          title="アカウントを削除する"
+          target={deleting.email}
+          message={
+            deleting.consentedAt === null
+              ? "同意していないアカウントです（デッキ・カードはありません）。このメールアドレスではログインできなくなります。"
+              : "デッキとカードもすべて消え、元に戻せません。このメールアドレスではログインできなくなります。"
+          }
+          onConfirm={() => remove.mutateAsync(deleting.id)}
+          onClose={() => setDeleting(undefined)}
         />
       )}
     </main>

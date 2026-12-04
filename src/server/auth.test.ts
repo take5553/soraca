@@ -66,6 +66,40 @@ describe("ログインで保存しないもの", () => {
   });
 });
 
+describe("最後に使った日時", () => {
+  it("P4-2 ログイン（セッションを作る）と、使っている間のセッションの延長で入る", async () => {
+    const ctx = await auth.$context;
+    const { user } = await ctx.internalAdapter.createOAuthUser(
+      { name: "", email: "active@example.com", emailVerified: true },
+      { providerId: "github", accountId: "789" },
+    );
+    const lastActive = async () =>
+      (
+        await db
+          .select({ at: schema.user.lastActiveAt })
+          .from(schema.user)
+          .where(eq(schema.user.id, user.id))
+          .get()
+      )?.at;
+    const old = new Date("2020-01-01");
+    const setOld = () =>
+      db
+        .update(schema.user)
+        .set({ lastActiveAt: old })
+        .where(eq(schema.user.id, user.id));
+
+    const before = Date.now();
+    const { token } = await ctx.internalAdapter.createSession(user.id);
+    expect((await lastActive())?.getTime()).toBeGreaterThanOrEqual(before);
+
+    await setOld();
+    await ctx.internalAdapter.updateSession(token, {
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    });
+    expect((await lastActive())?.getTime()).toBeGreaterThanOrEqual(before);
+  });
+});
+
 describe("アカウントの削除", () => {
   it("P4-1 ユーザーを消すと、ログイン方法・セッション・デッキ・カードも消える", async () => {
     const ctx = await auth.$context;

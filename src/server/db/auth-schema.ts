@@ -1,6 +1,7 @@
 // Better Auth が使うテーブル（ユーザー・セッション・ログイン方法・検証用トークン）。
 // Better Auth の CLI（npx auth generate）で生成したもの。Better Auth のプラグインや項目を足したら作り直す。
-// user の consentedAt は src/server/auth.ts の additionalFields で足した項目
+// user の consentedAt は src/server/auth.ts の additionalFields で足した項目。lastActiveAt と
+// deletionNotifiedAt は Better Auth の外で読み書きする項目（ADR 0017）で、作り直しても消さない
 import { relations, sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
@@ -20,6 +21,10 @@ export const user = sqliteTable("user", {
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
   consentedAt: integer("consented_at", { mode: "timestamp_ms" }),
+  // 最後に使った日時。ログインと、使っている間のセッションの延長で入れる（src/server/auth.ts）
+  lastActiveAt: integer("last_active_at", { mode: "timestamp_ms" }),
+  // 長く使われていないので削除することを、メールで知らせた日時（管理画面で記録する）
+  deletionNotifiedAt: integer("deletion_notified_at", { mode: "timestamp_ms" }),
 });
 
 export const session = sqliteTable(
