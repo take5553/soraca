@@ -28,7 +28,7 @@
     // Access のアプリケーションの AUD タグ
     "ACCESS_AUD": "065ef8866a1f75557622850ccd65774b48bd5956141bb757cd4d32c0b6bd9468", // gitleaks:allow
     // 本体の URL（https://soraca.<サブドメイン>.workers.dev）。通知メールの本文に入れる。空なら通知メールを書けない
-    "APP_URL": ""
+    "APP_URL": "https://soraca.hai-tech.workers.dev"
   },
   "observability": {
     "enabled": true
