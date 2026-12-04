@@ -193,6 +193,12 @@ kbd {
   min-height: 100dvh;
   padding: var(--space-16);
 }
+/* アプリ名の下に「α version」を小さく添える */
+.login-heading {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+}
 .login-title {
   display: flex;
   align-items: center;
