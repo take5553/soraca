@@ -4,6 +4,15 @@ import { drizzle } from "drizzle-orm/d1";
 import { describe, expect, it } from "vitest";
 import { allowOnly, createAuth } from "./auth";
 import * as schema from "./db/auth-schema";
+import { cards, decks } from "./db/schema";
+
+const db = drizzle(env.DB);
+const auth = createAuth(db, {
+  secret: "test-secret-test-secret-test-secret",
+  baseURL: "http://localhost",
+  github: { clientId: "id", clientSecret: "secret" },
+  allowedEmails: [],
+});
 
 describe("許可リスト", () => {
   const validate = allowOnly(["Me@example.com"]);
@@ -29,13 +38,6 @@ describe("許可リスト", () => {
 
 describe("ログインで保存しないもの", () => {
   it("名前・アイコン・トークンは作るときも更新するときも保存しない", async () => {
-    const db = drizzle(env.DB);
-    const auth = createAuth(db, {
-      secret: "test-secret-test-secret-test-secret",
-      baseURL: "http://localhost",
-      github: { clientId: "id", clientSecret: "secret" },
-      allowedEmails: [],
-    });
     const ctx = await auth.$context;
     const created = await ctx.internalAdapter.createOAuthUser(
       {
@@ -84,5 +86,34 @@ describe("ログインで保存しないもの", () => {
       refreshTokenExpiresAt: null,
       scope: null,
     });
+  });
+});
+
+describe("アカウントの削除", () => {
+  it("ユーザーを消すと、ログイン方法・セッション・デッキ・カードも消える", async () => {
+    const ctx = await auth.$context;
+    const { user } = await ctx.internalAdapter.createOAuthUser(
+      { name: "", email: "del@example.com", emailVerified: true },
+      { providerId: "github", accountId: "456" },
+    );
+    await ctx.internalAdapter.createSession(user.id);
+    const [deck] = await db
+      .insert(decks)
+      .values({ userId: user.id, name: "d" })
+      .returning();
+    await db.insert(cards).values({ deckId: deck.id, front: "a", back: "b" });
+
+    await ctx.internalAdapter.deleteUser(user.id);
+
+    const byUser = (t: typeof schema.account | typeof schema.session) =>
+      db.select().from(t).where(eq(t.userId, user.id));
+    expect(await byUser(schema.account)).toEqual([]);
+    expect(await byUser(schema.session)).toEqual([]);
+    expect(
+      await db.select().from(decks).where(eq(decks.userId, user.id)),
+    ).toEqual([]);
+    expect(
+      await db.select().from(cards).where(eq(cards.deckId, deck.id)),
+    ).toEqual([]);
   });
 });

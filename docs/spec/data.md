@@ -14,6 +14,7 @@
 - その下に「同意しない」と「同意してはじめる」（塗り）。「同意してはじめる」は GitHub でログインし直してユーザーを作り、`/decks` へ（GitHub へ移るまでスピナーを出し、両方押せなくなる）。「同意しない」はふつうのログイン画面に戻す（`/login`）。同意しないまで、D1 には何も保存しない。
 - GitHub から受け取る名前・アイコン・トークン（GitHub の API を呼ぶためのもの）は保存しない（列は Better Auth のために残すが、常に空）。ログイン方法（account）には GitHub のアカウント ID を保存する。
 - ログアウトはヘッダーの「…」メニューから。
+- アカウントの削除は設定画面から（[settings.md](settings.md)。[ADR 0014](../adr/0014-delete-account.md)）。Better Auth の `POST /api/auth/delete-user` でユーザー・ログイン方法・セッションを消し、デッキとカードは外部キーの cascade で一緒に消える。
 - ログイン画面の「GitHub でログイン」の下に区切り線（上下に余白）を引き、その下に同じ幅のボタン「ゲストで試す」（人のアイコン付き。`/guest` へ）と説明「ログインなしでサンプルのデッキを試せます。データはタブを閉じると消えます。」を置く。
 
 ## ゲスト
@@ -35,7 +36,7 @@
 - 並びは作成順（同じ時刻なら入れた順）。
 - 出題設定（[study.md](study.md)）は端末ごとの設定として localStorage のキー `soraca:prefs` に `{ "scope": "unlearned" | "all", "order": "added" | "shuffle" }` で保存する。バックアップには含めない。読めない・値が不正なら初期値を使う。
 - 学習画面のキーの割り当て（[study.md](study.md)）も端末ごとに localStorage の `soraca:keys` に `{ "forward" | "backward" | "toggleLearned" | "togglePad" | "edit": { "key": KeyboardEvent.key（英字は大文字）, "ctrl", "alt", "shift", "meta": boolean } }` で保存する。バックアップには含めない。読めない・値が不正・同じキーが 2 つの動作にあるなら初期値を使う。
-- テーマ（[README.md](README.md) の「見た目」）も端末ごとに localStorage の `soraca:theme` に `"light"` か `"dark"` で保存する（システムに合わせるときはキーを消す）。バックアップには含めない。ほかの値なら、システムに合わせる。
+- テーマ（[settings.md](settings.md)）も端末ごとに localStorage の `soraca:theme` に `"light"` か `"dark"` で保存する（システムに合わせるときはキーを消す）。バックアップには含めない。ほかの値なら、システムに合わせる。
 
 ## API
 

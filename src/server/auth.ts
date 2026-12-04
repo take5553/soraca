@@ -52,7 +52,13 @@ export function createAuth(db: Db, config: AuthConfig) {
         },
       },
     },
-    user: { validateUserInfo: allowOnly(config.allowedEmails) },
+    user: {
+      validateUserInfo: allowOnly(config.allowedEmails),
+      // アカウントの削除（ADR 0014）。ログインから 1 日（freshAge の既定）を過ぎたセッションでは
+      // SESSION_EXPIRED で断るので、画面でログインし直してもらう。デッキとカードは
+      // 外部キーの cascade で一緒に消える
+      deleteUser: { enabled: true },
+    },
   });
 }
 

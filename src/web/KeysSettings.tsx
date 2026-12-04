@@ -1,4 +1,4 @@
-// 学習画面のキー操作を変えるモーダル。ボタンを押してから押したキー（Ctrl・Alt・Shift・⌘ との組み合わせ）を
+// 学習画面のキー操作を変える（設定画面）。ボタンを押してから押したキー（Ctrl・Alt・Shift・⌘ との組み合わせ）を
 // 割り当て、すぐ保存する。ほかの動作と同じなら入れ替える。Esc で取り消し、Tab・フォーカスが外れても取り消す
 import { type KeyboardEvent, useRef, useState } from "react";
 import {
@@ -14,9 +14,8 @@ import {
   sameCombo,
   saveKeys,
 } from "./keys";
-import { Modal, ModalFooter } from "./Modal";
 
-export function KeysDialog({ onClose }: { onClose: () => void }) {
+export function KeysSettings() {
   const [keys, setKeys] = useState(loadKeys);
   const [recording, setRecording] = useState<Action | null>(null);
   const [message, setMessage] = useState("");
@@ -31,7 +30,6 @@ export function KeysDialog({ onClose }: { onClose: () => void }) {
 
   function record(action: Action, e: KeyboardEvent) {
     if (e.key === "Tab") return;
-    // Esc はモーダルを閉じずに記録だけ取り消す
     e.preventDefault();
     if (e.key === "Escape") return setRecording(null);
     const combo = comboFromEvent(e.nativeEvent);
@@ -50,7 +48,7 @@ export function KeysDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal title="キー操作" subtitle="学習画面で使うキー" onClose={onClose}>
+    <>
       <ul className="keys-list">
         {actions.map((a) => (
           <li key={a} className="keys-row">
@@ -88,18 +86,13 @@ export function KeysDialog({ onClose }: { onClose: () => void }) {
       <p className="keys-message muted" aria-live="polite">
         {recording ? "Esc で取り消し" : message}
       </p>
-      <ModalFooter>
-        <button
-          type="button"
-          className="btn reset-btn"
-          onClick={() => change(defaultKeys, "初期値に戻しました")}
-        >
-          初期値に戻す
-        </button>
-        <button type="button" className="btn" onClick={onClose}>
-          閉じる
-        </button>
-      </ModalFooter>
-    </Modal>
+      <button
+        type="button"
+        className="btn"
+        onClick={() => change(defaultKeys, "初期値に戻しました")}
+      >
+        初期値に戻す
+      </button>
+    </>
   );
 }
