@@ -15,6 +15,13 @@
       "when": 1795926208980,
       "tag": "0001_decks_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796345512192,
+      "tag": "0002_drop_unused_auth_fields",
+      "breakpoints": true
     }
   ]
 }

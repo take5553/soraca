@@ -23,10 +23,36 @@ export function createAuth(db: Db, config: AuthConfig) {
         // 初めての人は登録せずに画面へ ?error=signup_disabled 付きで戻す（受け取った情報は保存しない）。
         // 画面で同意を得てから requestSignUp を付けてログインし直すと登録する
         disableImplicitSignUp: true,
-        // 名前とアイコンは保存しない（保存する個人情報はメールアドレスだけ）
-        mapProfileToUser: () => ({ name: "", image: undefined }),
       },
     },
+    // 保存するのはログインに要るものだけにする（ADR 0013）。GitHub の名前とアイコン、GitHub の API を
+    // 呼ぶためのトークンは使わないので、書き込む前に取り除く（DB にも列がない。db/auth-schema.ts）
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => ({
+            data: { ...user, name: undefined, image: undefined },
+          }),
+        },
+      },
+      account: {
+        create: {
+          before: async (account) => ({
+            data: {
+              ...account,
+              accessToken: undefined,
+              refreshToken: undefined,
+              idToken: undefined,
+              accessTokenExpiresAt: undefined,
+              refreshTokenExpiresAt: undefined,
+              scope: undefined,
+            },
+          }),
+        },
+      },
+    },
+    // 再ログインでトークンを書き直さない
+    account: { updateAccountOnSignIn: false },
     user: { validateUserInfo: allowOnly(config.allowedEmails) },
   });
 }
