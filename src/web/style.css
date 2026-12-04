@@ -221,6 +221,11 @@ kbd {
   padding-left: 1.2em;
   line-height: 1.7;
 }
+/* 保存する情報の内訳は、上下の文に寄せて詰める */
+.consent ul ul {
+  gap: 0;
+  margin: var(--space-4) 0;
+}
 .consent-actions {
   display: flex;
   flex-wrap: wrap;
