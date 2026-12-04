@@ -1,4 +1,10 @@
 /* 管理画面だけの見た目。トークンは本体の src/web/style.css */
+/* アイコン（admin/public/favicon.svg。本体のアイコンをグレーにしたもの）とアプリ名 */
+.admin-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
 .admin-error {
   color: var(--danger);
   font-size: var(--text-label);

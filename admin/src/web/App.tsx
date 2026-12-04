@@ -1,6 +1,7 @@
 // 管理画面。ユーザーの一覧（件数まで。デッキ名やカードの中身は出さない）・招待・招待の取り消し
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import { AppMark } from "../../../src/web/AppMark";
 import { call } from "../../../src/web/api";
 import { ConfirmDeleteDialog } from "../../../src/web/ConfirmDialog";
 import { client } from "./api";
@@ -21,7 +22,10 @@ export function App() {
   return (
     <main className="page">
       <div className="page-head">
-        <h1>Soraca Admin</h1>
+        <h1 className="admin-title">
+          <AppMark size={28} />
+          Soraca Admin
+        </h1>
       </div>
       <InviteForm />
       {users.isPending ? (
