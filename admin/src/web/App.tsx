@@ -1,7 +1,8 @@
 // 管理画面。ユーザーの一覧（件数まで。デッキ名やカードの中身は出さない）・招待・招待の取り消し
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { AppMark } from "../../../src/web/AppMark";
+// 見出しのアイコンは本体と同じ色のもの（favicon はグレーにした admin/public/favicon.svg）
+import appMark from "../../../public/favicon.svg";
 import { call } from "../../../src/web/api";
 import { ConfirmDeleteDialog } from "../../../src/web/ConfirmDialog";
 import { client } from "./api";
@@ -23,7 +24,13 @@ export function App() {
     <main className="page">
       <div className="page-head">
         <h1 className="admin-title">
-          <AppMark size={28} />
+          <img
+            className="app-mark"
+            src={appMark}
+            width={28}
+            height={28}
+            alt=""
+          />
           Soraca Admin
         </h1>
       </div>

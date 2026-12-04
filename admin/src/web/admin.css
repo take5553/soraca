@@ -1,5 +1,5 @@
 /* 管理画面だけの見た目。トークンは本体の src/web/style.css */
-/* アイコン（admin/public/favicon.svg。本体のアイコンをグレーにしたもの）とアプリ名 */
+/* アイコン（本体と同じ public/favicon.svg）とアプリ名 */
 .admin-title {
   display: flex;
   align-items: center;
