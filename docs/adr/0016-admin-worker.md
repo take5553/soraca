@@ -27,7 +27,8 @@
 - 本体のセッションで管理者を判定する: 本体に「管理者」の概念が入り、本体の不具合がそのまま管理画面の穴になる。
 - npm workspaces: 共有するのがスキーマだけで、今は分ける手間に見合わない。
 - `jose`: Hono に JWKS での検証（`verifyWithJwks`）があり、依存を増やさずに済む。Hono は公開鍵を毎回取りに行くが、使うのは自分だけで、回数は少ない。
-- 独自ドメイン: workers.dev にも Access を掛けられる。
+- `ctx.access`（Access が通したリクエストに Workers の実行環境が付ける認証の情報）: Cloudflare は Workers ではこれで確かめるよう勧めているが、JWT を自分で確かめる方法も公式に載っている。`ctx.access` はローカルやテストで作れず、確認が働くことをテストで確かめられない。JWT の検証ならテストで鍵を作って確かめられる。
+- 独自ドメイン: workers.dev にも Access を掛けられる（Worker の Settings → Domains & Routes で有効にすると、Worker ごとのポリシーが作られる）。
 
 ## 結果
 - デプロイは `make deploy`（本体）と `make deploy-admin`（管理画面）を別々に実行する。片方だけ直したときに、もう片方を出し直す必要はない。DB のスキーマを変えたときは本体を先に出す。

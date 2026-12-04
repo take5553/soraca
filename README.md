@@ -57,10 +57,10 @@ make deploy-admin  # 管理画面をビルドして Cloudflare にデプロイ�
 初めてのデプロイ（Cloudflare のダッシュボードの表示は変わることがあるので、公式ドキュメントと見比べてください）:
 
 1. `make deploy-admin` でデプロイする。この時点では `admin/wrangler.jsonc` の `ACCESS_TEAM_DOMAIN`・`ACCESS_AUD` が空なので、すべて 403 になる
-2. Zero Trust を有効にし、チーム名を決める（無料プランは 50 人まで。支払い方法の登録を求められることがある）
-3. Workers & Pages → `soraca-admin` → Settings → Domains & Routes で、workers.dev に Cloudflare Access を掛ける。表示される AUD タグと JWKS の URL（`https://<チーム名>.cloudflareaccess.com/cdn-cgi/access/certs`）を控える
-4. Zero Trust → Access → Applications で、作られたアプリケーションのポリシーを自分のメールアドレスだけにする（ログイン方法は、既定のメールに届くワンタイムコードか GitHub）
-5. `admin/wrangler.jsonc` の `ACCESS_TEAM_DOMAIN` に `https://<チーム名>.cloudflareaccess.com`、`ACCESS_AUD` に AUD タグを入れ、`npm run cf-typegen` してから `make deploy-admin` し直してコミットする
+2. Workers & Pages → `soraca-admin` → Settings → Domains & Routes で、workers.dev の「Enable Cloudflare Access」を押す。開いた画面に出るチームドメイン（`https://<チーム名>.cloudflareaccess.com`）と AUD タグを控える（Zero Trust のチーム名がまだなければ、ここで決めることになるはず）
+3. 「Manage Cloudflare Access」で、ログインできる人を自分のメールアドレスだけにする。ポリシーは `soraca-admin - Production` という名前で作られる。「Cloudflare account」（アカウントのメンバー）の選択肢もあるが、メンバーを増やしたときに広がらないよう、メールアドレスで絞る
+4. `admin/wrangler.jsonc` の `ACCESS_TEAM_DOMAIN` にチームドメイン、`ACCESS_AUD` に AUD タグを入れ、`npm run cf-typegen` してから `make deploy-admin` し直してコミットする
+5. ブラウザで管理画面を開き、Access のログイン画面が出ること、ログインすると一覧が出ることを確かめる
 
 ### GitHub ログインの準備（localhost 用）
 
