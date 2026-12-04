@@ -4,11 +4,33 @@
   "files": {
     "includes": [
       "**/*.{js,mjs,ts,tsx,json,jsonc,css}",
-      "!worker-configuration.d.ts",
+      "!**/worker-configuration.d.ts",
       "!drizzle"
     ]
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2 },
   "linter": { "enabled": true, "rules": { "preset": "recommended" } },
+  "overrides": [
+    {
+      "includes": ["src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/admin", "**/admin/**"],
+                    "message": "本体から管理画面のコードを import しない（P2-1）"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "assist": { "actions": { "source": { "organizeImports": "on" } } }
 }

@@ -146,3 +146,10 @@ describe("アカウントの削除", () => {
     ).toEqual([]);
   });
 });
+
+it("P3-3 他人としてログインする機能（admin プラグインの impersonate など）を持たない", () => {
+  const endpoints = Object.keys(auth.api);
+  expect(endpoints.filter((name) => /impersonat|admin/i.test(name))).toEqual(
+    [],
+  );
+});
