@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { describe, expect, it } from "vitest";
-import { allowOnly, createAuth } from "./auth";
+import { createAuth } from "./auth";
 import * as schema from "./db/auth-schema";
 import { cards, decks } from "./db/schema";
 
@@ -11,58 +11,6 @@ const auth = createAuth(db, {
   secret: "test-secret-test-secret-test-secret",
   baseURL: "http://localhost",
   github: { clientId: "id", clientSecret: "secret" },
-  allowedEmails: [],
-});
-
-describe("許可リスト", () => {
-  const validate = allowOnly(["Me@example.com"]);
-
-  it("許可したメールなら通す（大文字小文字は区別しない）", () => {
-    expect(
-      validate({ user: { email: "me@EXAMPLE.com", emailVerified: true } }),
-    ).toBeUndefined();
-  });
-
-  it("許可していないメールは弾く", () => {
-    expect(
-      validate({ user: { email: "other@example.com", emailVerified: true } }),
-    ).toMatchObject({ error: "not_allowed" });
-  });
-
-  it("確認されていないメールは許可していても弾く", () => {
-    expect(
-      validate({ user: { email: "me@example.com", emailVerified: false } }),
-    ).toMatchObject({ error: "not_allowed" });
-  });
-});
-
-describe("GitHub から戻った直後の許可リスト", () => {
-  // 初めての人に同意画面を出す前に弾けているか（ユーザーを作るときの validateUserInfo より前）
-  const getAccountFields = createAuth(db, {
-    secret: "test-secret-test-secret-test-secret",
-    baseURL: "http://localhost",
-    github: { clientId: "id", clientSecret: "secret" },
-    allowedEmails: ["me@example.com"],
-  }).options.socialProviders.github.getAccountFields;
-  const tokens = { accessToken: "token" };
-
-  it("許可したメールなら通す（保存する項目は足さない）", async () => {
-    expect(
-      await getAccountFields?.(tokens, {
-        email: "me@example.com",
-        emailVerified: true,
-      }),
-    ).toBeNull();
-  });
-
-  it("許可していないメールは not_allowed で弾く", async () => {
-    await expect(async () =>
-      getAccountFields?.(tokens, {
-        email: "other@example.com",
-        emailVerified: true,
-      }),
-    ).rejects.toMatchObject({ body: { code: "not_allowed" } });
-  });
 });
 
 describe("ログインで保存しないもの", () => {

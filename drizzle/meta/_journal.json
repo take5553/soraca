@@ -15,6 +15,20 @@
       "when": 1795926208980,
       "tag": "0001_decks_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796389729912,
+      "tag": "0002_consent",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796389732661,
+      "tag": "0003_consent_existing_users",
+      "breakpoints": true
     }
   ]
 }

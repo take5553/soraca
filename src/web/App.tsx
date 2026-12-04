@@ -14,15 +14,18 @@ import { SignUpPage } from "./SignUpPage";
 import { StudyPage } from "./StudyPage";
 import { UnsentProvider } from "./Unsent";
 
-// トップ（LP）とログイン・同意画面はログインなしで開ける。それ以外はログインかゲスト（guest.ts）が要る
+// トップ（LP）とログイン画面はログインなしで開ける。同意画面はログインして同意する前だけ。
+// それ以外はログイン（同意済み）かゲスト（guest.ts）が要る
 export function App() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route element={<LoggedOutOnly />}>
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignUpPage />} />
         <Route path="/guest" element={<StartGuest />} />
+      </Route>
+      <Route element={<ConsentPending />}>
+        <Route path="/signup" element={<SignUpPage />} />
       </Route>
       <Route element={<RequireAuth />}>
         <Route element={<PageLayout />}>
@@ -38,7 +41,7 @@ export function App() {
 }
 
 // ログインしていなければ、ゲストならそのまま、そうでなければ /login へ移す。
-// ログインしていればゲストを終える（ゲストのまま別のタブでログインしたときなど）
+// ログインしていればゲストを終える（ゲストのまま別のタブでログインしたときなど）。同意する前なら同意画面へ移す
 function RequireAuth() {
   const session = authClient.useSession();
   const guest = useIsGuest();
@@ -50,6 +53,7 @@ function RequireAuth() {
   if (!session.data)
     return guest ? <Outlet /> : <Navigate to="/login" replace />;
   if (guest) return <SessionLoading />;
+  if (!session.data.user.consentedAt) return <Navigate to="/signup" replace />;
   return (
     <UnsentProvider userId={session.data.user.id}>
       <Outlet />
@@ -62,6 +66,15 @@ function LoggedOutOnly() {
   const session = authClient.useSession();
   if (session.isPending) return <SessionLoading />;
   if (session.data) return <Navigate to="/decks" replace />;
+  return <Outlet />;
+}
+
+// 同意画面は、ログインしていて同意する前だけ開ける。ログインしていなければ /login、同意済みなら /decks へ移す
+function ConsentPending() {
+  const session = authClient.useSession();
+  if (session.isPending) return <SessionLoading />;
+  if (!session.data) return <Navigate to="/login" replace />;
+  if (session.data.user.consentedAt) return <Navigate to="/decks" replace />;
   return <Outlet />;
 }
 

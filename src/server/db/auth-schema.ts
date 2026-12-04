@@ -1,5 +1,6 @@
 // Better Auth が使うテーブル（ユーザー・セッション・ログイン方法・検証用トークン）。
-// Better Auth の CLI（npx auth generate）で生成したもの。Better Auth のプラグインや項目を足したら作り直す
+// Better Auth の CLI（npx auth generate）で生成したもの。Better Auth のプラグインや項目を足したら作り直す。
+// user の consentedAt は src/server/auth.ts の additionalFields で足した項目
 import { relations, sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
@@ -18,6 +19,7 @@ export const user = sqliteTable("user", {
     .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
+  consentedAt: integer("consented_at", { mode: "timestamp_ms" }),
 });
 
 export const session = sqliteTable(
