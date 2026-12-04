@@ -49,7 +49,7 @@ make deploy-admin  # 管理画面をビルドして Cloudflare にデプロイ�
 
 ### 管理画面
 
-ユーザーの一覧・招待・招待の取り消しをする自分専用の画面です（[仕様](docs/spec/admin.md)・[ADR 0016](docs/adr/0016-admin-worker.md)）。本体とは別の Worker（`soraca-admin`）で、Cloudflare Access の内側に置きます。
+ユーザーの一覧・招待・長く使われていないアカウントの削除の通知と削除をする自分専用の画面です（[仕様](docs/spec/admin.md)・[ADR 0016](docs/adr/0016-admin-worker.md)・[ADR 0017](docs/adr/0017-inactive-account-deletion.md)）。本体とは別の Worker（`soraca-admin`）で、Cloudflare Access の内側に置きます。
 
 - 本体と管理画面は別々にデプロイします。DB のスキーマを変えたときは、本体（`make deploy`。マイグレーションを当てる）を先に出してから管理画面を出します。
 - `make dev-admin` は Access を通らないので、JWT を確かめません。
@@ -59,7 +59,7 @@ make deploy-admin  # 管理画面をビルドして Cloudflare にデプロイ�
 1. `make deploy-admin` でデプロイする。この時点では `admin/wrangler.jsonc` の `ACCESS_TEAM_DOMAIN`・`ACCESS_AUD` が空なので、すべて 403 になる
 2. Workers & Pages → `soraca-admin` → Settings → Domains & Routes で、workers.dev の「Enable Cloudflare Access」を押す。開いた画面に出るチームドメイン（`https://<チーム名>.cloudflareaccess.com`）と AUD タグを控える（Zero Trust のチーム名がまだなければ、ここで決めることになるはず）
 3. 「Manage Cloudflare Access」で、ログインできる人を自分のメールアドレスだけにする。ポリシーは `soraca-admin - Production` という名前で作られる。「Cloudflare account」（アカウントのメンバー）の選択肢もあるが、メンバーを増やしたときに広がらないよう、メールアドレスで絞る
-4. `admin/wrangler.jsonc` の `ACCESS_TEAM_DOMAIN` にチームドメイン、`ACCESS_AUD` に AUD タグを入れ、`npm run cf-typegen` してから `make deploy-admin` し直してコミットする
+4. `admin/wrangler.jsonc` の `ACCESS_TEAM_DOMAIN` にチームドメイン、`ACCESS_AUD` に AUD タグ、`APP_URL` に本体の URL（`https://soraca.<サブドメイン>.workers.dev`。通知メールに入れる）を入れ、`npm run cf-typegen` してから `make deploy-admin` し直してコミットする
 5. ブラウザで管理画面を開き、Access のログイン画面が出ること、ログインすると一覧が出ることを確かめる
 
 ### GitHub ログインの準備（localhost 用）

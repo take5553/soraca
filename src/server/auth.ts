@@ -1,6 +1,7 @@
 // ログイン（Better Auth）。設定値は起動部分（src/worker.ts）から受け取る
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { eq } from "drizzle-orm";
 import type { Db } from "./app";
 import * as schema from "./db/auth-schema";
 
@@ -39,6 +40,13 @@ export function createAuth(db: Db, config: AuthConfig) {
           before: async (user) => ({ data: { ...user, ...withoutProfile } }),
         },
       },
+      // 最後に使った日時（ADR 0017）。長く使われていないアカウントの削除（管理画面）は、これで決める。
+      // セッションはログインで作られ、使っている間は延長（updateAge の既定で 1 日に 1 回）で更新されるので、
+      // ログインし直さずに使い続けている人も記録できる
+      session: {
+        create: { after: (session) => touch(db, session.userId) },
+        update: { after: (session) => touch(db, session.userId) },
+      },
       account: {
         create: {
           before: async (account) => ({
@@ -67,6 +75,13 @@ export function createAuth(db: Db, config: AuthConfig) {
 }
 
 export type Auth = ReturnType<typeof createAuth>;
+
+async function touch(db: Db, userId: string) {
+  await db
+    .update(schema.user)
+    .set({ lastActiveAt: new Date() })
+    .where(eq(schema.user.id, userId));
+}
 
 // 書き込む値から取り除く項目（undefined にした項目は Better Auth が書かない）
 const withoutProfile = { name: undefined, image: undefined };

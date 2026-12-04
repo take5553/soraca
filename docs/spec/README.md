@@ -9,7 +9,7 @@
 | [study.md](study.md) | 出題設定・学習セッション・キー操作 | `src/web/StudyDialog.tsx`, `src/web/StudyPage.tsx`, `src/web/study.ts` |
 | [data.md](data.md) | ログイン・保存先・API・バックアップ／復元 | `src/server/`, `src/shared/schema.ts`, `src/web/backup.ts` |
 | [settings.md](settings.md) | 設定画面（メールアドレス・テーマ・キー操作・アカウントの削除） | `src/web/SettingsPage.tsx` |
-| [admin.md](admin.md) | 管理画面（別の Worker。ユーザーの一覧・招待・取り消し） | `admin/` |
+| [admin.md](admin.md) | 管理画面（別の Worker。ユーザーの一覧・招待・削除の通知・削除） | `admin/` |
 
 ## 画面とルーティング
 
