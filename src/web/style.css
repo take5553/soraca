@@ -202,6 +202,36 @@ kbd {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
 }
+/* 同意画面は文が長いので広げる */
+.login-panel.wide {
+  max-width: 480px;
+}
+.consent {
+  display: grid;
+  gap: var(--space-16);
+}
+.consent h2 {
+  margin: 0;
+  text-align: center;
+}
+.consent ul {
+  display: grid;
+  gap: var(--space-10);
+  margin: 0;
+  padding-left: 1.2em;
+  line-height: 1.7;
+}
+/* 保存する情報の内訳は、上下の文に寄せて詰める */
+.consent ul ul {
+  gap: 0;
+  margin: var(--space-4) 0;
+}
+.consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-12);
+}
 .login-error {
   margin: 0;
   color: var(--danger);

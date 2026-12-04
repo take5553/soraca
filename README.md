@@ -4,7 +4,7 @@
 
 ## 使い方
 
-1. GitHub でログインする（許可リストのメールアドレスのアカウントだけ入れる）
+1. GitHub でログインする（許可リストのメールアドレスのアカウントだけ入れる）。初めてのときは、保存する情報と注意事項を読んで同意するとアカウントができる
 2. 「＋ デッキを作る」でデッキを作る
 3. デッキ名をクリックし、「＋ カードを追加」でカードを追加（「連続作成」をオンにすると続けて追加できる）
 4. デッキの画面の「▶ 学習を始める」で出題 → カードをクリックで答えを表示 → もう一度クリックで次へ。暗記できたら右下の「暗記済み」を押す。左下の「戻る」で裏 → 表 → 前のカードの裏…と戻れる。全部見終えると「終了！」が出て、クリックでデッキの画面に戻る（途中でも左上の「中断」で戻れる）
@@ -74,7 +74,7 @@ drizzle/            マイグレーションの SQL（生成物。手で書き�
 .dev.vars           ローカルの秘密情報（git 管理外。.dev.vars.example を写す）
 src/worker.ts       Worker の入口。Cloudflare 専用のコードはここだけ
 src/server/         API（Hono）。app.ts が入口で、decks.ts・cards.ts・backup.ts に分ける
-src/server/auth.ts  ログイン（Better Auth）と許可リスト
+src/server/auth.ts  ログイン（Better Auth）と許可リスト。初めての人は同意を得てから登録する
 src/server/db/      DB のスキーマ（Drizzle）。schema.ts がデッキ・カード、auth-schema.ts がログイン
 src/shared/         画面と API で共有する入力の検証（Zod）
 src/web/            画面（React）。ルーティングは App.tsx、サーバーのデータは queries.ts、ゲストのデータは guest.ts
