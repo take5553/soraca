@@ -1,4 +1,4 @@
-// 画面上部のバー。左にアプリ名（押すとデッキ一覧へ）、右に未送信の件数（あれば）と「…」メニュー（バックアップの保存・復元、ログアウト）。
+// 画面上部のバー。左にアプリ名（押すとデッキ一覧へ）、右に未送信の件数（あれば）と「…」メニュー（バックアップの保存・復元、ログアウト、アカウントの削除）。
 // ゲストのときは、アプリ名の横に「ゲスト」と、メニューに「ゲストを終了」だけを出す。
 // どちらのメニューにもテーマの選択肢と「キー操作」（学習画面のキーの割り当て）を出す
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,12 +11,14 @@ import {
   Moon,
   Sun,
   Upload,
+  UserX,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { AppMark } from "./AppMark";
 import { authClient } from "./auth";
 import { exportBackup, importBackup } from "./backup";
+import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { endGuest, useIsGuest } from "./guest";
 import { KeysDialog } from "./KeysDialog";
 import { Menu } from "./Menu";
@@ -118,6 +120,8 @@ function AppMenu() {
   const fileRef = useRef<HTMLInputElement>(null);
   const themeItems = useThemeItems();
   const keysDialog = useKeysDialog();
+  const email = authClient.useSession().data?.user.email;
+  const [deleting, setDeleting] = useState(false);
 
   async function onImport(file: File) {
     try {
@@ -167,9 +171,18 @@ function AppMenu() {
               authClient.signOut();
             },
           },
+          {
+            label: "アカウントを削除",
+            icon: UserX,
+            danger: true,
+            onSelect: () => setDeleting(true),
+          },
         ]}
       />
       {keysDialog.dialog}
+      {deleting && email && (
+        <DeleteAccountDialog email={email} onClose={() => setDeleting(false)} />
+      )}
       <input
         ref={fileRef}
         type="file"
