@@ -37,6 +37,8 @@ make test     # テスト（Vitest。Workers の実行環境で動く）
 make lint     # Biome と型チェック（tsc -b）
 make fmt      # 自動整形
 make deploy   # ビルドして Cloudflare にデプロイし、本番の D1 にマイグレーションを当てる
+make dev-admin     # 管理画面 → http://localhost:5174（ローカルの D1 は本体と共有）
+make deploy-admin  # 管理画面をビルドして Cloudflare にデプロイする
 ```
 
 - Node.js 22 以上が必要です。
@@ -44,6 +46,21 @@ make deploy   # ビルドして Cloudflare にデプロイし、本番の D1 に
 - DB のスキーマ（`src/server/db/`）を変えたら `npm run db:generate` で `drizzle/` にマイグレーションの SQL を作ってコミットします。ローカルの D1 への適用は `make dev` が毎回（`npm run db:migrate` と同じ）、本番の D1 への適用は `make deploy` が行います。
 - 初回デプロイの前に `npx wrangler login` でログインします。D1 は初回の `make deploy` で自動作成され、ID が `wrangler.jsonc` に書き込まれるのでコミットします。マイグレーションは Worker のデプロイの後に当てます（初回は D1 がデプロイで作られるまで当てられないため）。新しいコードが新しいスキーマを待つ数秒は、エラーになることがあります。
 - `node_modules` には OS ごとのバイナリが入ります。Mac と Linux（コンテナ）を行き来したら、その環境で `npm ci` し直します。
+
+### 管理画面
+
+ユーザーの一覧・招待・招待の取り消しをする自分専用の画面です（[仕様](docs/spec/admin.md)・[ADR 0016](docs/adr/0016-admin-worker.md)）。本体とは別の Worker（`soraca-admin`）で、Cloudflare Access の内側に置きます。
+
+- 本体と管理画面は別々にデプロイします。DB のスキーマを変えたときは、本体（`make deploy`。マイグレーションを当てる）を先に出してから管理画面を出します。
+- `make dev-admin` は Access を通らないので、JWT を確かめません。
+
+初めてのデプロイ（Cloudflare のダッシュボードの表示は変わることがあるので、公式ドキュメントと見比べてください）:
+
+1. `make deploy-admin` でデプロイする。この時点では `admin/wrangler.jsonc` の `ACCESS_TEAM_DOMAIN`・`ACCESS_AUD` が空なので、すべて 403 になる
+2. Workers & Pages → `soraca-admin` → Settings → Domains & Routes で、workers.dev の「Enable Cloudflare Access」を押す。開いた画面に出るチームドメイン（`https://<チーム名>.cloudflareaccess.com`）と AUD タグを控える（Zero Trust のチーム名がまだなければ、ここで決めることになるはず）
+3. 「Manage Cloudflare Access」で、ログインできる人を自分のメールアドレスだけにする。ポリシーは `soraca-admin - Production` という名前で作られる。「Cloudflare account」（アカウントのメンバー）の選択肢もあるが、メンバーを増やしたときに広がらないよう、メールアドレスで絞る
+4. `admin/wrangler.jsonc` の `ACCESS_TEAM_DOMAIN` にチームドメイン、`ACCESS_AUD` に AUD タグを入れ、`npm run cf-typegen` してから `make deploy-admin` し直してコミットする
+5. ブラウザで管理画面を開き、Access のログイン画面が出ること、ログインすると一覧が出ることを確かめる
 
 ### GitHub ログインの準備（localhost 用）
 
@@ -78,6 +95,9 @@ src/server/auth.ts  ログイン（Better Auth）と許可リスト。初めて�
 src/server/db/      DB のスキーマ（Drizzle）。schema.ts がデッキ・カード、auth-schema.ts がログイン
 src/shared/         画面と API で共有する入力の検証（Zod）
 src/web/            画面（React）。ルーティングは App.tsx、サーバーのデータは queries.ts、ゲストのデータは guest.ts
+admin/              管理画面（別の Worker）。wrangler.jsonc・vite.config.ts・index.html と src/（worker.ts が入口、server/ が API、web/ が画面）
+scripts/            ビルドの後の確認（check-dist.mjs。本体と管理画面が分かれていること）
+docs/guarantees.md  遵守事項（利用者に守る約束）と、その確かめ方
 docs/spec/          機能ごとの仕様
 docs/adr/           設計判断の記録
 ```

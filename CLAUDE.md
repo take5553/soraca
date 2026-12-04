@@ -28,7 +28,8 @@
 
 ## コマンド
 - 起動 `make dev`（http://localhost:5173）／ デプロイ `make deploy`
+- 管理画面（`admin/`。別の Worker）は起動 `make dev-admin`（http://localhost:5174）／ デプロイ `make deploy-admin`
 - テスト `make test`（Vitest）
 - lint と型チェック `make lint` ／ 整形 `make fmt`
-- `wrangler.jsonc` を変えたら `npm run cf-typegen` で型を作り直す
+- `wrangler.jsonc`（`admin/wrangler.jsonc` も）を変えたら `npm run cf-typegen` で型を作り直す
 - DB のスキーマ（`src/server/db/`）を変えたら `npm run db:generate` でマイグレーションを作る（適用は `make dev` が行う）

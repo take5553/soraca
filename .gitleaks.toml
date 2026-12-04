@@ -1,0 +1,9 @@
+# gitleaks の設定。既定の規則に、下の除外を足す
+[extend]
+useDefault = true
+
+# wrangler types が作る Worker の型（worker-configuration.d.ts）。wrangler.jsonc の vars の値が
+# そのまま入るが、秘密情報（secrets）は型（string）しか入らない。値は wrangler.jsonc の側で確かめる
+[[allowlists]]
+description = "wrangler types が作る型"
+paths = ['''(^|/)worker-configuration\.d\.ts$''']

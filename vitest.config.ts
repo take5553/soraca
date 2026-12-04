@@ -12,7 +12,7 @@ export default defineConfig(async () => {
       }),
     ],
     test: {
-      include: ["src/**/*.test.ts"],
+      include: ["src/**/*.test.ts", "admin/src/**/*.test.ts"],
       setupFiles: ["./src/server/test-setup.ts"],
     },
   };
