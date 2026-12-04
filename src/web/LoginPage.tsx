@@ -1,4 +1,4 @@
-// ログイン画面（/login）。ナビゲーションバーなしで、中央のパネルにアプリ名と「GitHub でログイン」、
+// ログイン画面（/login）。ナビゲーションバーなしで、中央のパネルにアプリ名（押すとトップページへ）と「GitHub でログイン」、
 // 区切り線の下に「ゲストで試す」を置く。初めての人は GitHub から戻ってきたら同意画面（SignUpConsent.tsx）を出す
 import { LoaderCircle, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -54,8 +54,10 @@ export function LoginPage() {
       <main className="login">
         <div className="login-panel wide">
           <h1 className="login-title">
-            <AppMark size={32} />
-            Soraca
+            <Link className="title-link" to="/">
+              <AppMark size={32} />
+              Soraca
+            </Link>
           </h1>
           <SignUpConsent
             pending={pending}
@@ -70,8 +72,10 @@ export function LoginPage() {
     <main className="login">
       <div className="login-panel">
         <h1 className="login-title">
-          <AppMark size={32} />
-          Soraca
+          <Link className="title-link" to="/">
+            <AppMark size={32} />
+            Soraca
+          </Link>
         </h1>
         {error && (
           <p className="login-error" role="alert">
