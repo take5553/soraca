@@ -1,5 +1,5 @@
 // ログイン（Better Auth）。設定値は起動部分（src/worker.ts）から受け取る
-import { betterAuth } from "better-auth";
+import { betterAuth, createLogger } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import type { Db } from "./app";
 import * as schema from "./db/auth-schema";
@@ -17,6 +17,7 @@ export function createAuth(db: Db, config: AuthConfig) {
     secret: config.secret,
     baseURL: config.baseURL,
     database: drizzleAdapter(db, { provider: "sqlite", schema }),
+    logger: { log: logExceptSignUpDisabled },
     socialProviders: {
       github: {
         ...config.github,
@@ -63,6 +64,18 @@ export function createAuth(db: Db, config: AuthConfig) {
 }
 
 export type Auth = ReturnType<typeof createAuth>;
+
+// 初めての人を登録せずに戻すのは意図した動き（disableImplicitSignUp）だが、Better Auth は
+// そのたびに "signup_disabled" をエラーとして記録するので、それだけ捨てて残りは既定の出力に任せる
+const defaultLogger = createLogger();
+function logExceptSignUpDisabled(
+  level: "debug" | "info" | "warn" | "error",
+  message: string,
+  ...args: unknown[]
+) {
+  if (level === "error" && message === "signup_disabled") return;
+  defaultLogger[level](message, ...args);
+}
 
 // 書き込む値から取り除く項目（undefined にした項目は Better Auth が書かない）
 const withoutProfile = { name: undefined, image: undefined };
