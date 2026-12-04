@@ -9,7 +9,7 @@ import { ConfirmDeleteDialog } from "../../../src/web/ConfirmDialog";
 import { Menu } from "../../../src/web/Menu";
 import { NOTICE_MS } from "../shared/notice";
 import { client } from "./api";
-import { noticeMailto } from "./notice";
+import { noticeGmailUrl } from "./notice";
 
 type User = Awaited<ReturnType<typeof listUsers>>[number];
 
@@ -122,9 +122,13 @@ export function App() {
                             {
                               label: "通知メールを書く",
                               icon: Mail,
-                              // 管理者のメールアプリが開く（mailto:）
+                              // 宛先・件名・本文を入れた Gmail の作成画面を新しいタブで開く
                               onSelect: () => {
-                                location.href = noticeMailto(u.email);
+                                window.open(
+                                  noticeGmailUrl(u.email),
+                                  "_blank",
+                                  "noopener",
+                                );
                               },
                             },
                             {

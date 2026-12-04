@@ -1,5 +1,5 @@
 // 長く使われていないアカウントを削除する前に送る、通知メールの下書き（ADR 0017）。
-// 管理者が自分のメールアプリで開いて送る（mailto:）。削除できるのは記録から 30 日後なので、
+// 管理者が Gmail の作成画面で開いて送る（mailto: はブラウザや OS の設定がないと開かないため）。削除できるのは記録から 30 日後なので、
 // 書いた日から 30 日後を「この日以降」として書く（記録が遅れても、書いた日より早くは消えない）
 import { NOTICE_DAYS } from "../shared/notice";
 
@@ -10,7 +10,7 @@ const date = (d: Date) =>
     day: "numeric",
   });
 
-export function noticeMailto(email: string, now = new Date()) {
+export function noticeGmailUrl(email: string, now = new Date()) {
   const from = new Date(now);
   from.setDate(from.getDate() + NOTICE_DAYS);
   const subject = "【Soraca】アカウントの削除のお知らせ";
@@ -21,5 +21,6 @@ export function noticeMailto(email: string, now = new Date()) {
 使い続ける場合は、それまでに一度 Soraca にログインしてください。ログインすれば削除しません。
 データを手元に残したいときは、ログインして右上の「…」メニューの「バックアップを保存（JSON）」で保存できます。
 `;
-  return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const q = (v: string) => encodeURIComponent(v);
+  return `https://mail.google.com/mail/?view=cm&fs=1&to=${q(email)}&su=${q(subject)}&body=${q(body)}`;
 }
