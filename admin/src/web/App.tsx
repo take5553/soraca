@@ -14,6 +14,7 @@ import { noticeGmailUrl } from "./notice";
 type User = Awaited<ReturnType<typeof listUsers>>[number];
 
 const listUsers = () => call(client.users.$get());
+const getConfig = () => call(client.config.$get());
 const date = (ms: number) => new Date(ms).toLocaleDateString("ja-JP");
 // 知らせた後に使っていない（使ったら、その通知はもう効かない）
 const noticePending = (u: User) =>
@@ -23,6 +24,20 @@ const noticePending = (u: User) =>
 
 export function App() {
   const users = useQuery({ queryKey: ["users"], queryFn: listUsers });
+  const config = useQuery({ queryKey: ["config"], queryFn: getConfig });
+  const [mailError, setMailError] = useState<string>();
+  // 本体の URL（admin/wrangler.jsonc の APP_URL）を入れた Gmail の作成画面を新しいタブで開く
+  const writeNotice = (email: string) => {
+    const appUrl = config.data?.appUrl;
+    if (!appUrl) {
+      setMailError(
+        "本体の URL（admin/wrangler.jsonc の APP_URL）が設定されていません",
+      );
+      return;
+    }
+    setMailError(undefined);
+    window.open(noticeGmailUrl(email, appUrl), "_blank", "noopener");
+  };
   const [deleting, setDeleting] = useState<User>();
   const remove = useMutation({
     mutationFn: (id: string) =>
@@ -122,14 +137,7 @@ export function App() {
                             {
                               label: "通知メールを書く",
                               icon: Mail,
-                              // 宛先・件名・本文を入れた Gmail の作成画面を新しいタブで開く
-                              onSelect: () => {
-                                window.open(
-                                  noticeGmailUrl(u.email),
-                                  "_blank",
-                                  "noopener",
-                                );
-                              },
+                              onSelect: () => writeNotice(u.email),
                             },
                             {
                               label: "送ったので記録",
@@ -146,6 +154,9 @@ export function App() {
             </tbody>
           </table>
         </div>
+      )}
+      {mailError && (
+        <p className="admin-error">通知メールを書けません: {mailError}</p>
       )}
       {notice.isError && (
         <p className="admin-error">

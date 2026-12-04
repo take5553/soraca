@@ -21,7 +21,10 @@ import { user } from "../../../src/server/db/auth-schema";
 import { cards, decks } from "../../../src/server/db/schema";
 import { NOTICE_MS } from "../shared/notice";
 
-export type AdminEnv = { Variables: { db: DrizzleD1Database } };
+// db は D1 の接続、appUrl は本体の URL（admin/wrangler.jsonc の APP_URL。通知メールに入れる）
+export type AdminEnv = {
+  Variables: { db: DrizzleD1Database; appUrl: string };
+};
 
 // Better Auth はメールアドレスを小文字にしてから探すので、小文字で保存する
 const invite = z.object({

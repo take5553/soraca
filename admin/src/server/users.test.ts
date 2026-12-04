@@ -15,6 +15,7 @@ const db = drizzle(env.DB);
 const app = new Hono<AdminEnv>()
   .use(async (c, next) => {
     c.set("db", db);
+    c.set("appUrl", "https://soraca.example.workers.dev");
     await next();
   })
   .route("/", adminApi);
@@ -226,11 +227,12 @@ describe("長く使われていないアカウントの削除", () => {
   });
 });
 
-it("P3-3 P4-3 管理画面の API は一覧・招待・削除の通知の記録・アカウントの削除だけ（ログインさせる口や、デッキ・カードを消す口がない）", () => {
+it("P3-3 P4-3 管理画面の API は設定・一覧・招待・削除の通知の記録・アカウントの削除だけ（ログインさせる口や、デッキ・カードを消す口がない）", () => {
   // 口を足すときは、P3-3（他人としてログインさせない）と P4-3（デッキ・カードを 1 つずつ消さない）に触れないか確かめてから、ここを直す
   // 検証のミドルウェアも 1 つの経路として並ぶので、重ねて数えない
   const routes = new Set(adminApi.routes.map((r) => `${r.method} ${r.path}`));
   expect([...routes]).toEqual([
+    "GET /api/config",
     "GET /api/users",
     "POST /api/users",
     "POST /api/users/:id/notice",

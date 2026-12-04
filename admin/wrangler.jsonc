@@ -20,13 +20,15 @@
       "database_id": "afda6f0c-75ea-4606-9bcc-ae63b76768ea"
     }
   ],
-  // Cloudflare Access の値（秘密ではない）。Access を設定したときに表示される値を入れる。
+  // 秘密ではない設定。ACCESS_* は Cloudflare Access の値で、Access を設定したときに表示される値を入れる。
   // 空のままなら、すべてのリクエストを 403 で断る
   "vars": {
     // https://<チーム名>.cloudflareaccess.com
     "ACCESS_TEAM_DOMAIN": "https://raspy-smoke-f80f.cloudflareaccess.com",
     // Access のアプリケーションの AUD タグ
-    "ACCESS_AUD": "065ef8866a1f75557622850ccd65774b48bd5956141bb757cd4d32c0b6bd9468" // gitleaks:allow
+    "ACCESS_AUD": "065ef8866a1f75557622850ccd65774b48bd5956141bb757cd4d32c0b6bd9468", // gitleaks:allow
+    // 本体の URL（https://soraca.<サブドメイン>.workers.dev）。通知メールの本文に入れる。空なら通知メールを書けない
+    "APP_URL": ""
   },
   "observability": {
     "enabled": true

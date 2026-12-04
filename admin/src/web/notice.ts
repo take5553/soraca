@@ -10,7 +10,11 @@ const date = (d: Date) =>
     day: "numeric",
   });
 
-export function noticeGmailUrl(email: string, now = new Date()) {
+export function noticeGmailUrl(
+  email: string,
+  appUrl: string,
+  now = new Date(),
+) {
   const from = new Date(now);
   from.setDate(from.getDate() + NOTICE_DAYS);
   const subject = "【Soraca】アカウントの削除のお知らせ";
@@ -19,6 +23,8 @@ export function noticeGmailUrl(email: string, now = new Date()) {
 このメールアドレスの Soraca のアカウントは、最後にお使いになってから 1 年以上たっています。保存領域を空けるため、${date(from)}以降に、アカウントを削除することがあります。削除すると、デッキとカードもすべて消え、元に戻せません。
 
 使い続ける場合は、それまでに一度 Soraca にログインしてください。ログインすれば削除しません。
+${appUrl}
+
 データを手元に残したいときは、ログインして右上の「…」メニューの「バックアップを保存（JSON）」で保存できます。
 `;
   const q = (v: string) => encodeURIComponent(v);
