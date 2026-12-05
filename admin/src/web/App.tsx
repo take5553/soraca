@@ -16,6 +16,9 @@ type User = Awaited<ReturnType<typeof listUsers>>[number];
 const listUsers = () => call(client.users.$get());
 const getConfig = () => call(client.config.$get());
 const date = (ms: number) => new Date(ms).toLocaleDateString("ja-JP");
+const num = (n: number) => n.toLocaleString("ja-JP");
+const sum = (users: User[], key: "decks" | "cards") =>
+  users.reduce((total, u) => total + u[key], 0);
 // 知らせた後に使っていない（使ったら、その通知はもう効かない）
 const noticePending = (u: User) =>
   u.deletionNotifiedAt !== null &&
@@ -61,6 +64,14 @@ export function App() {
           />
           Soraca Admin
         </h1>
+        {/* 全体の合計（招待中のユーザーも数える） */}
+        {users.data && (
+          <p className="caption muted">
+            ユーザー {num(users.data.length)} 人・デッキ{" "}
+            {num(sum(users.data, "decks"))}・カード{" "}
+            {num(sum(users.data, "cards"))} 枚
+          </p>
+        )}
       </div>
       <InviteForm />
       {users.isPending ? (
