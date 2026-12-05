@@ -749,6 +749,16 @@ kbd {
   font-size: var(--text-label);
   font-weight: 600;
 }
+/* ラベルと、右端の文字数（FieldLabel） */
+.field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.field-count {
+  font-variant-numeric: tabular-nums;
+}
 .field input,
 .field textarea {
   width: 100%;
