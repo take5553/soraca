@@ -404,11 +404,12 @@
 
 /* 最後の呼びかけ */
 /* 最下部までスクロールしたとき、フッターと合わせてちょうど 1 画面になる高さにして
-   中身を上下中央に置く（88px はフッターのおおよその高さ）。背景に主色を薄くにじませる */
+   中身を上下中央に置く（88px はフッターのおおよその高さ）。縦に長い画面で間延びしないよう
+   720px で止める。背景に主色を薄くにじませる */
 .lp-cta {
   display: flex;
   align-items: center;
-  min-height: calc(100svh - 88px);
+  min-height: min(calc(100svh - 88px), 720px);
   padding: 96px 0;
   text-align: center;
   border-top: 1px solid var(--border);
