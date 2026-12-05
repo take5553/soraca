@@ -9,7 +9,6 @@ import {
   useState,
 } from "react";
 import { cardInput, cardTextMax } from "../shared/schema";
-import { FieldLabel } from "./FieldLabel";
 import { comboFromEvent, KeyCombo, mod, sameCombo } from "./keys";
 import { Modal, ModalFooter, submitOnModEnter } from "./Modal";
 import { type Card, useAddCard, useUpdateCard } from "./queries";
@@ -104,36 +103,24 @@ export function CardDialog({
     >
       <form onSubmit={submit} onKeyDown={onKeyDown}>
         <div className="field">
-          <FieldLabel
-            htmlFor={`${id}-front`}
-            label="表（問題）"
-            value={front}
-            max={cardTextMax}
-          />
+          <label htmlFor={`${id}-front`}>表（問題）</label>
           <textarea
             id={`${id}-front`}
             ref={frontRef}
             required
             maxLength={cardTextMax}
-            aria-describedby={`${id}-front-count`}
             rows={3}
             value={front}
             onChange={(e) => setFront(e.target.value)}
           />
         </div>
         <div className="field">
-          <FieldLabel
-            htmlFor={`${id}-back`}
-            label="裏（答え）"
-            value={back}
-            max={cardTextMax}
-          />
+          <label htmlFor={`${id}-back`}>裏（答え）</label>
           <textarea
             id={`${id}-back`}
             ref={backRef}
             required
             maxLength={cardTextMax}
-            aria-describedby={`${id}-back-count`}
             rows={3}
             value={back}
             onChange={(e) => setBack(e.target.value)}

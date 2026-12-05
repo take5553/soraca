@@ -2,7 +2,6 @@
 import { type FormEvent, useId, useState } from "react";
 import { useNavigate } from "react-router";
 import { deckInput, deckNameMax } from "../shared/schema";
-import { FieldLabel } from "./FieldLabel";
 import { Modal, ModalFooter } from "./Modal";
 import { useCreateDeck, useRenameDeck } from "./queries";
 
@@ -40,18 +39,12 @@ export function DeckNameDialog({
     <Modal title={deck ? "名前を変える" : "デッキを作る"} onClose={onClose}>
       <form onSubmit={submit}>
         <div className="field">
-          <FieldLabel
-            htmlFor={inputId}
-            label="デッキ名"
-            value={name}
-            max={deckNameMax}
-          />
+          <label htmlFor={inputId}>デッキ名</label>
           <input
             id={inputId}
             type="text"
             required
             maxLength={deckNameMax}
-            aria-describedby={`${inputId}-count`}
             autoComplete="off"
             value={name}
             onChange={(e) => setName(e.target.value)}
