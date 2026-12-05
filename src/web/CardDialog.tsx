@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { cardInput } from "../shared/schema";
+import { cardInput, cardTextMax } from "../shared/schema";
 import { comboFromEvent, KeyCombo, mod, sameCombo } from "./keys";
 import { Modal, ModalFooter, submitOnModEnter } from "./Modal";
 import { type Card, useAddCard, useUpdateCard } from "./queries";
@@ -108,6 +108,7 @@ export function CardDialog({
             id={`${id}-front`}
             ref={frontRef}
             required
+            maxLength={cardTextMax}
             rows={3}
             value={front}
             onChange={(e) => setFront(e.target.value)}
@@ -119,6 +120,7 @@ export function CardDialog({
             id={`${id}-back`}
             ref={backRef}
             required
+            maxLength={cardTextMax}
             rows={3}
             value={back}
             onChange={(e) => setBack(e.target.value)}

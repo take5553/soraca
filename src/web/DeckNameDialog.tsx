@@ -1,7 +1,7 @@
 // デッキを作る・名前を変えるのモーダル。deck を渡すと名前の変更
 import { type FormEvent, useId, useState } from "react";
 import { useNavigate } from "react-router";
-import { deckInput } from "../shared/schema";
+import { deckInput, deckNameMax } from "../shared/schema";
 import { Modal, ModalFooter } from "./Modal";
 import { useCreateDeck, useRenameDeck } from "./queries";
 
@@ -44,6 +44,7 @@ export function DeckNameDialog({
             id={inputId}
             type="text"
             required
+            maxLength={deckNameMax}
             autoComplete="off"
             value={name}
             onChange={(e) => setName(e.target.value)}

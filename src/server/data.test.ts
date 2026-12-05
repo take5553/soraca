@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { testClient } from "hono/testing";
 import { describe, expect, it } from "vitest";
+import { cardTextMax, deckNameMax } from "../shared/schema";
 import { type DataEnv, dataApi } from "./app";
 import { user } from "./db/auth-schema";
 
@@ -74,6 +75,48 @@ describe("デッキとカード", () => {
       json: { front: "a", back: " " },
     });
     expect(res.status).toBe(400);
+  });
+
+  it("上限を超える名前・表裏は 400（上限ちょうどは保存できる）", async () => {
+    const api = await login();
+    const name = (n: number) => ({ json: { name: "あ".repeat(n) } });
+    expect((await api.decks.$post(name(deckNameMax + 1))).status).toBe(400);
+    const deck = await createDeck(api, "あ".repeat(deckNameMax));
+    expect(
+      (await api.decks[":id"].$patch({ param: deck, ...name(deckNameMax + 1) }))
+        .status,
+    ).toBe(400);
+
+    const long = "あ".repeat(cardTextMax + 1);
+    const ok = "あ".repeat(cardTextMax);
+    const add = (front: string, back: string) =>
+      api.decks[":id"].cards.$post({ param: deck, json: { front, back } });
+    expect((await add(long, "b")).status).toBe(400);
+    expect((await add("a", long)).status).toBe(400);
+    const card = (await (await add(ok, ok)).json()) as { id: string };
+    expect(
+      (await api.cards[":id"].$patch({ param: card, json: { back: long } }))
+        .status,
+    ).toBe(400);
+    expect(
+      (
+        await api.backup.$put({
+          json: {
+            version: 2,
+            decks: [{ id: "d", name: "d", createdAt: 0 }],
+            cards: [
+              {
+                deckId: "d",
+                front: long,
+                back: "b",
+                createdAt: 0,
+                learned: false,
+              },
+            ],
+          },
+        })
+      ).status,
+    ).toBe(400);
   });
 
   it("P1-1 他のユーザーのデッキ・カードは読めず、変えられない", async () => {
