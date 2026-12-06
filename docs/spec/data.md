@@ -103,7 +103,7 @@
 
 - 他のアプリとのデータの変換を AI に頼めるように、形式を JSON Schema で公開する（`GET /api/backup.schema.json`）。各項目の意味・分からないときの値・JSON Schema で表せない制約（デッキの `id` の重複など）を説明に書く。
 - 読み込みの検証に使う Zod の定義（`src/shared/schema.ts` の `backupSchema`）から `z.toJSONSchema` で作る。説明は定義の `meta` に書く（仕様と検証がずれない）。
-- ヘッダーの「…」メニューの「バックアップの形式（AI で変換するとき）」で、新しいタブに開く。
+- ヘッダーの「…」メニューの「バックアップの形式を保存（AI で変換するとき）」で、ファイル名 `soraca-backup.schema.json` でダウンロードする。
 
 ## バックアップを保存
 

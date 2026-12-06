@@ -4,10 +4,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Download, FileBraces, LogOut, Settings, Upload } from "lucide-react";
 import { useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { backupSchemaPath } from "../shared/schema";
 import { AppMark } from "./AppMark";
 import { authClient } from "./auth";
-import { exportBackup, importBackup } from "./backup";
+import { downloadBackupSchema, exportBackup, importBackup } from "./backup";
 import { endGuest, useIsGuest } from "./guest";
 import { Menu } from "./Menu";
 import { findLearned } from "./queries";
@@ -116,10 +115,9 @@ function AppMenu() {
             onSelect: () => fileRef.current?.click(),
           },
           {
-            // 他のアプリとの変換を AI に頼むとき、データと一緒に渡してもらう仕様書（JSON Schema）
-            label: "バックアップの形式（AI で変換するとき）",
+            label: "バックアップの形式を保存（AI で変換するとき）",
             icon: FileBraces,
-            onSelect: () => window.open(backupSchemaPath, "_blank", "noopener"),
+            onSelect: downloadBackupSchema,
           },
           "separator",
           {
