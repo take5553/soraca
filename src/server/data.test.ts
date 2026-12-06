@@ -181,7 +181,7 @@ describe("バックアップ", () => {
     })),
   };
 
-  it("読み込むと今のデータを置き換え、書き出すと同じ内容に戻る", async () => {
+  it("P4-3 読み込むと今のデータを置き換え、書き出すと同じ内容に戻る", async () => {
     const api = await login();
     await createDeck(api, "消える");
     const res = await api.backup.$put({ json: backup });
@@ -233,7 +233,7 @@ describe("バックアップ", () => {
     });
   });
 
-  it("不正なバックアップは 400 で、今のデータは変えない", async () => {
+  it("P2-3 不正なバックアップは 400 で、今のデータは変えない", async () => {
     const api = await login();
     await createDeck(api, "残る");
     const res = await api.backup.$put({

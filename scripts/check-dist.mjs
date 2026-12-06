@@ -1,6 +1,6 @@
-// ビルドの後に成果物を確かめる（docs/guarantees.md の P2）。
-//   node scripts/check-dist.mjs main   … 本体の dist/ に管理画面のコードが入っていない（P2-2）
-//   node scripts/check-dist.mjs admin  … 管理画面の Worker に Access の JWT の確認が入っている（P2-3）
+// ビルドの後に成果物を確かめる（docs/guarantees.md の P1）。
+//   node scripts/check-dist.mjs main   … 本体の dist/ に管理画面のコードが入っていない（P1-4）
+//   node scripts/check-dist.mjs admin  … 管理画面の Worker に Access の JWT の確認が入っている（P1-5）
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -23,7 +23,7 @@ if (target === "main") {
     const text = readFileSync(file, "utf8");
     const found = ADMIN_MARKERS.find((m) => text.includes(m));
     if (found)
-      fail(`P2-2 本体の成果物 ${file} に管理画面のコード（"${found}"）がある`);
+      fail(`P1-4 本体の成果物 ${file} に管理画面のコード（"${found}"）がある`);
   }
 } else if (target === "admin") {
   const worker = files("admin/dist/soraca_admin").filter((f) =>
@@ -34,7 +34,7 @@ if (target === "main") {
       readFileSync(f, "utf8").includes("cf-access-jwt-assertion"),
     )
   )
-    fail("P2-3 管理画面の Worker に Access の JWT の確認がない");
+    fail("P1-5 管理画面の Worker に Access の JWT の確認がない");
 } else {
   fail("引数に main か admin を渡してください");
 }

@@ -155,14 +155,14 @@ describe("同意していないアカウントの削除", () => {
 });
 
 describe("長く使われていないアカウントの削除", () => {
-  it("P4-2 最後に使ってから 1 年たっていなければ、知らせられず消せない", async () => {
+  it("P2-1 最後に使ってから 1 年たっていなければ、知らせられず消せない", async () => {
     const id = await loggedInUser({ lastActiveAt: daysAgo(300) });
     expect((await notify(id)).status).toBe(409);
     expect((await remove(id)).status).toBe(409);
     expect(await cardsOf(id)).toHaveLength(2);
   });
 
-  it("P4-2 知らせていなければ、知らせてから 30 日たっていなければ消せない", async () => {
+  it("P2-1 知らせていなければ、知らせてから 30 日たっていなければ消せない", async () => {
     const id = await loggedInUser({ lastActiveAt: daysAgo(400) });
     expect((await remove(id)).status).toBe(409);
     expect((await notify(id)).status).toBe(204);
@@ -172,7 +172,7 @@ describe("長く使われていないアカウントの削除", () => {
     expect(await cardsOf(id)).toHaveLength(2);
   });
 
-  it("P4-2 知らせた後に使ったら消せない", async () => {
+  it("P2-1 知らせた後に使ったら消せない", async () => {
     const id = await loggedInUser({
       lastActiveAt: daysAgo(10),
       deletionNotifiedAt: daysAgo(40),
@@ -181,7 +181,7 @@ describe("長く使われていないアカウントの削除", () => {
     expect(await cardsOf(id)).toHaveLength(2);
   });
 
-  it("P4-1 P4-2 知らせてから 30 日たち、その後に使っていなければ、デッキ・カード・ログイン方法ごと消える", async () => {
+  it("P4-1 P2-1 知らせてから 30 日たち、その後に使っていなければ、デッキ・カード・ログイン方法ごと消える", async () => {
     const id = await loggedInUser({
       lastActiveAt: daysAgo(400),
       deletionNotifiedAt: daysAgo(31),
@@ -200,7 +200,7 @@ describe("長く使われていないアカウントの削除", () => {
     ).toEqual([]);
   });
 
-  it("P4-2 同意したアカウントが消せるのは、1 年以上使っておらず、知らせてから 30 日以上たち、その後に使っていないときだけ", async () => {
+  it("P2-1 同意したアカウントが消せるのは、1 年以上使っておらず、知らせてから 30 日以上たち、その後に使っていないときだけ", async () => {
     // 最後に使った日時と知らせた日時をでたらめに選び、消せたかどうかが規則どおりかを確かめる
     const at = fc.integer({ min: 0, max: 800 }).map(daysAgo);
     await fc.assert(
@@ -227,8 +227,8 @@ describe("長く使われていないアカウントの削除", () => {
   });
 });
 
-it("P3-3 P4-3 管理画面の API は設定・一覧・招待・削除の通知の記録・アカウントの削除だけ（ログインさせる口や、デッキ・カードを消す口がない）", () => {
-  // 口を足すときは、P3-3（他人としてログインさせない）と P4-3（デッキ・カードを 1 つずつ消さない）に触れないか確かめてから、ここを直す
+it("P1-8 P2-2 管理画面の API は設定・一覧・招待・削除の通知の記録・アカウントの削除だけ（ログインさせる口や、デッキ・カードを消す口がない）", () => {
+  // 口を足すときは、P1-8（他人としてログインさせない）と P2-2（デッキ・カードを 1 つずつ消さない）に触れないか確かめてから、ここを直す
   // 検証のミドルウェアも 1 つの経路として並ぶので、重ねて数えない
   const routes = new Set(adminApi.routes.map((r) => `${r.method} ${r.path}`));
   expect([...routes]).toEqual([

@@ -67,7 +67,7 @@ describe("ログインで保存しないもの", () => {
 });
 
 describe("最後に使った日時", () => {
-  it("P4-2 ログイン（セッションを作る）と、使っている間のセッションの延長で入る", async () => {
+  it("P2-1 ログイン（セッションを作る）と、使っている間のセッションの延長で入る", async () => {
     const ctx = await auth.$context;
     const { user } = await ctx.internalAdapter.createOAuthUser(
       { name: "", email: "active@example.com", emailVerified: true },
@@ -129,7 +129,7 @@ describe("アカウントの削除", () => {
   });
 });
 
-it("P3-3 他人としてログインする機能（admin プラグインの impersonate など）を持たない", () => {
+it("P1-8 他人としてログインする機能（admin プラグインの impersonate など）を持たない", () => {
   const endpoints = Object.keys(auth.api);
   expect(endpoints.filter((name) => /impersonat|admin/i.test(name))).toEqual(
     [],

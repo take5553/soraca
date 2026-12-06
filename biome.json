@@ -22,7 +22,7 @@
                 "patterns": [
                   {
                     "group": ["**/admin", "**/admin/**"],
-                    "message": "本体から管理画面のコードを import しない（P2-1）"
+                    "message": "本体から管理画面のコードを import しない（P1-3）"
                   }
                 ]
               }

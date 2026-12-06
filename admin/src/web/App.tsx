@@ -126,7 +126,7 @@ export function App() {
                   <td className="num">{u.decks}</td>
                   <td className="num">{u.cards}</td>
                   <td className="admin-actions">
-                    {/* 消せる・知らせられる条件はサーバーが決める（docs/guarantees.md の P4-2） */}
+                    {/* 消せる・知らせられる条件はサーバーが決める（docs/guarantees.md の P2-1） */}
                     {u.deletable ? (
                       <Menu
                         label={`${u.email}の操作`}
