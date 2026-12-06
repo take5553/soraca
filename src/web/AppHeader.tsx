@@ -1,12 +1,12 @@
-// 画面上部のバー。左にアプリ名（押すとデッキ一覧へ）、右に未送信の件数（あれば）と「…」メニュー（設定、バックアップの保存・復元・形式、ログアウト）。
+// 画面上部のバー。左にアプリ名（押すとデッキ一覧へ）、右に未送信の件数（あれば）と「…」メニュー（設定、バックアップ、ログアウト）。
 // ゲストのときは、アプリ名の横に「ゲスト」と、メニューに「設定」「ゲストを終了」だけを出す
 import { useQueryClient } from "@tanstack/react-query";
-import { Download, FileBraces, LogOut, Settings, Upload } from "lucide-react";
-import { useRef } from "react";
+import { DatabaseBackup, LogOut, Settings } from "lucide-react";
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { AppMark } from "./AppMark";
 import { authClient } from "./auth";
-import { downloadBackupSchema, exportBackup, importBackup } from "./backup";
+import { BackupDialog } from "./BackupDialog";
 import { endGuest, useIsGuest } from "./guest";
 import { Menu } from "./Menu";
 import { findLearned } from "./queries";
@@ -83,16 +83,8 @@ function GuestMenu() {
 
 function AppMenu() {
   const queryClient = useQueryClient();
-  const fileRef = useRef<HTMLInputElement>(null);
   const settingsItem = useSettingsItem();
-
-  async function onImport(file: File) {
-    try {
-      if (await importBackup(file)) await queryClient.invalidateQueries();
-    } catch (e) {
-      alert(`読み込めませんでした: ${(e as Error).message}`);
-    }
-  }
+  const [backup, setBackup] = useState(false);
 
   return (
     <>
@@ -100,24 +92,10 @@ function AppMenu() {
         label="メニュー"
         items={[
           settingsItem,
-          "separator",
           {
-            label: "バックアップを保存（JSON）",
-            icon: Download,
-            onSelect: () =>
-              exportBackup().catch((e) =>
-                alert(`書き出せませんでした: ${e.message}`),
-              ),
-          },
-          {
-            label: "バックアップから元に戻す",
-            icon: Upload,
-            onSelect: () => fileRef.current?.click(),
-          },
-          {
-            label: "バックアップの形式を保存（AI で変換するとき）",
-            icon: FileBraces,
-            onSelect: downloadBackupSchema,
+            label: "バックアップ",
+            icon: DatabaseBackup,
+            onSelect: () => setBackup(true),
           },
           "separator",
           {
@@ -139,17 +117,7 @@ function AppMenu() {
           },
         ]}
       />
-      <input
-        ref={fileRef}
-        type="file"
-        accept="application/json,.json"
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) onImport(file);
-        }}
-      />
+      {backup && <BackupDialog onClose={() => setBackup(false)} />}
     </>
   );
 }

@@ -60,7 +60,7 @@ export function DeleteAccountDialog({
       <p id={messageId} className="confirm-message">
         {needsLogin
           ? "安全のため、ログインしてから 1 日以上たっていると削除できません。ログインし直してから、もう一度削除してください。"
-          : "アカウントと、すべてのデッキ・カードが削除されます。この操作は取り消せません。残したいデータは、先に「バックアップを保存（JSON）」で保存してください。"}
+          : "アカウントと、すべてのデッキ・カードが削除されます。この操作は取り消せません。残したいデータは、先に「…」メニューの「バックアップ」で保存してください。"}
       </p>
       <ModalFooter>
         <button type="button" className="btn" onClick={onClose}>
