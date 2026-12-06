@@ -25,26 +25,54 @@ export const cardPatch = cardInput
   .partial()
   .extend({ learned: z.boolean().optional() });
 
-// バックアップの JSON（旧アプリの version 2 と同じ形）。createdAt はミリ秒時刻
+// バックアップの JSON（旧アプリの version 2 と同じ形）。createdAt はミリ秒時刻。
+// 説明（meta）は公開する JSON Schema（GET /api/backup.schema.json）に載る。他のアプリとの変換を AI に頼むときの仕様書になる
+export const backupSchemaPath = "/api/backup.schema.json";
+
+const createdAt = z.number().meta({
+  description:
+    "作成日時（Unix エポックからのミリ秒）。一覧や出題の並び順に使う（同じなら配列の順）。分からなければ変換した時刻でよい",
+});
+
 export const backupSchema = z
   .object({
-    version: z.literal(2),
-    decks: z.array(
-      z.object({
-        id: z.string(),
-        name: z.string().max(deckNameMax),
-        createdAt: z.number(),
-      }),
-    ),
-    cards: z.array(
-      z.object({
-        deckId: z.string(),
-        front: z.string().max(cardTextMax),
-        back: z.string().max(cardTextMax),
-        createdAt: z.number(),
-        learned: z.boolean(),
-      }),
-    ),
+    $schema: z.string().optional().meta({
+      description:
+        "この形式の仕様（この JSON Schema）の URL。読み込むときは無視する",
+    }),
+    version: z.literal(2).meta({ description: "形式のバージョン" }),
+    decks: z
+      .array(
+        z.object({
+          id: z.string().meta({
+            description:
+              "ファイルの中でカードとデッキを結ぶためだけの ID。重複しない文字列なら何でもよい（読み込むときに振り直す）",
+          }),
+          name: z.string().max(deckNameMax).meta({ description: "デッキ名" }),
+          createdAt,
+        }),
+      )
+      .meta({ description: "デッキ（カードのまとまり）" }),
+    cards: z
+      .array(
+        z.object({
+          deckId: z.string().meta({
+            description: "このカードが入るデッキの id（decks[].id のどれか）",
+          }),
+          front: z.string().max(cardTextMax).meta({
+            description:
+              "表（問い）。プレーンテキストで、改行はそのまま出る（HTML や Markdown は解釈しない）",
+          }),
+          back: z.string().max(cardTextMax).meta({
+            description: "裏（答え）。表と同じくプレーンテキスト",
+          }),
+          createdAt,
+          learned: z.boolean().meta({
+            description: "暗記済みなら true。分からなければ false",
+          }),
+        }),
+      )
+      .meta({ description: "カード" }),
   })
   .refine(
     (b) => {
@@ -57,6 +85,16 @@ export const backupSchema = z
       message:
         "デッキの ID が重複しているか、存在しないデッキのカードがあります",
     },
-  );
+  )
+  .meta({
+    title: "Soraca のバックアップ",
+    description: [
+      "暗記カードアプリ Soraca のバックアップ（JSON）の形式。",
+      "Soraca の「バックアップを保存（JSON）」で書き出し、「バックアップから元に戻す」で読み込む（読み込むと今のデータはすべて置き換わる）。",
+      "他のアプリのデータをこの形式に変換すれば Soraca に取り込め、この形式から他のアプリの形式に変換することもできる。",
+      "Soraca には復習間隔などの学習履歴はなく、カードごとに暗記済みかどうか（learned）だけを持つ。",
+      "decks[].id は重複してはならず、cards[].deckId は decks[].id のどれかでなければならない。",
+    ].join(""),
+  });
 
 export type Backup = z.infer<typeof backupSchema>;

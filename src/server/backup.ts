@@ -2,7 +2,8 @@
 import { eq } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { Hono } from "hono";
-import { type Backup, backupSchema } from "../shared/schema";
+import { z } from "zod";
+import { type Backup, backupSchema, backupSchemaPath } from "../shared/schema";
 import type { DataEnv } from "./app";
 import { byCreated, cards, decks } from "./db/schema";
 import { json } from "./validate";
@@ -14,6 +15,9 @@ const chunk = <T>(rows: T[], columns: number) => {
   for (let i = 0; i < rows.length; i += size) out.push(rows.slice(i, i + size));
   return out;
 };
+
+// 形式の仕様（JSON Schema）。ログインなしで読める（app.ts）。読み込める形を表すので io は input
+export const backupJsonSchema = z.toJSONSchema(backupSchema, { io: "input" });
 
 export const backupApi = new Hono<DataEnv>()
   .get("/", async (c) => {
@@ -35,7 +39,12 @@ export const backupApi = new Hono<DataEnv>()
       .innerJoin(decks, eq(decks.id, cards.deckId))
       .where(eq(decks.userId, userId))
       .orderBy(...byCreated(cards));
-    const backup: Backup = { version: 2, decks: deckRows, cards: cardRows };
+    const backup: Backup = {
+      $schema: new URL(backupSchemaPath, c.req.url).href,
+      version: 2,
+      decks: deckRows,
+      cards: cardRows,
+    };
     return c.json(backup);
   })
   // ID は振り直す（別のユーザーが同じバックアップを読み込んでもぶつからないように）。

@@ -1,9 +1,10 @@
-// 画面上部のバー。左にアプリ名（押すとデッキ一覧へ）、右に未送信の件数（あれば）と「…」メニュー（設定、バックアップの保存・復元、ログアウト）。
+// 画面上部のバー。左にアプリ名（押すとデッキ一覧へ）、右に未送信の件数（あれば）と「…」メニュー（設定、バックアップの保存・復元・形式、ログアウト）。
 // ゲストのときは、アプリ名の横に「ゲスト」と、メニューに「設定」「ゲストを終了」だけを出す
 import { useQueryClient } from "@tanstack/react-query";
-import { Download, LogOut, Settings, Upload } from "lucide-react";
+import { Download, FileBraces, LogOut, Settings, Upload } from "lucide-react";
 import { useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import { backupSchemaPath } from "../shared/schema";
 import { AppMark } from "./AppMark";
 import { authClient } from "./auth";
 import { exportBackup, importBackup } from "./backup";
@@ -113,6 +114,12 @@ function AppMenu() {
             label: "バックアップから元に戻す",
             icon: Upload,
             onSelect: () => fileRef.current?.click(),
+          },
+          {
+            // 他のアプリとの変換を AI に頼むとき、データと一緒に渡してもらう仕様書（JSON Schema）
+            label: "バックアップの形式（AI で変換するとき）",
+            icon: FileBraces,
+            onSelect: () => window.open(backupSchemaPath, "_blank", "noopener"),
           },
           "separator",
           {

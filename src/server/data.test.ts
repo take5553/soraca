@@ -3,8 +3,8 @@ import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { testClient } from "hono/testing";
 import { describe, expect, it } from "vitest";
-import { cardTextMax, deckNameMax } from "../shared/schema";
-import { type DataEnv, dataApi } from "./app";
+import { backupSchemaPath, cardTextMax, deckNameMax } from "../shared/schema";
+import { api as appApi, type DataEnv, dataApi } from "./app";
 import { user } from "./db/auth-schema";
 
 const db = drizzle(env.DB);
@@ -188,6 +188,7 @@ describe("バックアップ", () => {
     expect(await res.json()).toEqual({ decks: 2, cards: 40 });
 
     const exported = await (await api.backup.$get()).json();
+    expect(exported.$schema).toBe(`http://localhost${backupSchemaPath}`);
     expect(exported.decks.map((d) => d.name)).toEqual(["一つ目", "二つ目"]);
     // ID は振り直すので、デッキの対応と中身・順番で比べる
     const deckName = (id: string, decks: { id: string; name: string }[]) =>
@@ -221,6 +222,15 @@ describe("バックアップ", () => {
     expect(exportedB.decks.some((d) => idsA.includes(d.id))).toBe(false);
 
     expect(await (await a.backup.$get()).json()).toEqual(exportedA);
+  });
+
+  it("形式の仕様（JSON Schema）はログインなしで読める", async () => {
+    const res = await appApi.request(backupSchemaPath);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      title: "Soraca のバックアップ",
+      required: ["version", "decks", "cards"],
+    });
   });
 
   it("不正なバックアップは 400 で、今のデータは変えない", async () => {
