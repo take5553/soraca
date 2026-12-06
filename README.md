@@ -97,7 +97,7 @@ src/shared/         画面と API で共有する入力の検証（Zod）
 src/web/            画面（React）。ルーティングは App.tsx、サーバーのデータは queries.ts、ゲストのデータは guest.ts
 admin/              管理画面（別の Worker）。wrangler.jsonc・vite.config.ts・index.html と src/（worker.ts が入口、server/ が API、web/ が画面）
 scripts/            ビルドの後の確認（check-dist.mjs。本体と管理画面が分かれていること）
-docs/guarantees.md  遵守事項（利用者に守る約束）と、その確かめ方
+docs/guarantees.md  信頼性の原則（利用者と開発者の双方を守る約束）と、その確かめ方
 docs/spec/          機能ごとの仕様
 docs/adr/           設計判断の記録
 ```
