@@ -1,64 +1,8 @@
 // 同意する前と後でできること（ADR 0013）。Better Auth の本物のセッションで API を呼ぶ
-import { env } from "cloudflare:workers";
-import { makeSignature } from "better-auth/crypto";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
-import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
-import { type AppEnv, api } from "./app";
-import { createAuth } from "./auth";
-import { account, session, user } from "./db/auth-schema";
-
-const db = drizzle(env.DB);
-const secret = "test-secret-test-secret-test-secret";
-const auth = createAuth(db, {
-  secret,
-  baseURL: "http://localhost",
-  github: { clientId: "id", clientSecret: "secret" },
-});
-const app = new Hono<AppEnv>()
-  .use(async (c, next) => {
-    c.set("db", db);
-    c.set("auth", auth);
-    await next();
-  })
-  .route("/", api);
-
-// 招待されたユーザー（GitHub と結び付け済み）を作ってログインし、そのセッションの Cookie を返す
-async function login(consentedAt: Date | null) {
-  const id = crypto.randomUUID();
-  await db.insert(user).values({
-    id,
-    name: "",
-    email: `${id}@example.com`,
-    emailVerified: true,
-    consentedAt,
-  });
-  await db.insert(account).values({
-    id: crypto.randomUUID(),
-    accountId: id,
-    providerId: "github",
-    userId: id,
-    updatedAt: new Date(),
-  });
-  const ctx = await auth.$context;
-  const { token } = await ctx.internalAdapter.createSession(id);
-  const signed = `${token}.${await makeSignature(token, secret)}`;
-  const headers = {
-    cookie: `better-auth.session_token=${encodeURIComponent(signed)}`,
-    origin: "http://localhost",
-  };
-  const request = (path: string, method = "GET", body?: unknown) =>
-    app.request(path, {
-      method,
-      headers: body
-        ? { ...headers, "content-type": "application/json" }
-        : headers,
-      body: body ? JSON.stringify(body) : undefined,
-    });
-  const find = () => db.select().from(user).where(eq(user.id, id)).get();
-  return { id, request, find };
-}
+import { account, session } from "./db/auth-schema";
+import { db, login } from "./test-login";
 
 describe("同意", () => {
   it("同意する前はデータの API を弾き、同意すると日時が入って使える", async () => {
