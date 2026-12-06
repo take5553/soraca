@@ -1,6 +1,6 @@
 // 管理画面。ユーザーの一覧（件数まで。デッキ名やカードの中身は出さない）・招待・削除の通知・削除
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Mail, MailCheck, Trash } from "lucide-react";
+import { MessageCircleWarning, Trash } from "lucide-react";
 import { type FormEvent, useState } from "react";
 // 見出しのアイコンは本体と同じ色のもの（favicon はグレーにした admin/public/favicon.svg）
 import appMark from "../../../public/favicon.svg";
@@ -9,38 +9,17 @@ import { ConfirmDeleteDialog } from "../../../src/web/ConfirmDialog";
 import { Menu } from "../../../src/web/Menu";
 import { NOTICE_MS } from "../shared/notice";
 import { client } from "./api";
-import { noticeGmailUrl } from "./notice";
 
 type User = Awaited<ReturnType<typeof listUsers>>[number];
 
 const listUsers = () => call(client.users.$get());
-const getConfig = () => call(client.config.$get());
 const date = (ms: number) => new Date(ms).toLocaleDateString("ja-JP");
 const num = (n: number) => n.toLocaleString("ja-JP");
 const sum = (users: User[], key: "decks" | "cards") =>
   users.reduce((total, u) => total + u[key], 0);
-// 知らせた後に使っていない（使ったら、その通知はもう効かない）
-const noticePending = (u: User) =>
-  u.deletionNotifiedAt !== null &&
-  u.lastActiveAt !== null &&
-  u.lastActiveAt < u.deletionNotifiedAt;
 
 export function App() {
   const users = useQuery({ queryKey: ["users"], queryFn: listUsers });
-  const config = useQuery({ queryKey: ["config"], queryFn: getConfig });
-  const [mailError, setMailError] = useState<string>();
-  // 本体の URL（admin/wrangler.jsonc の APP_URL）を入れた Gmail の作成画面を新しいタブで開く
-  const writeNotice = (email: string) => {
-    const appUrl = config.data?.appUrl;
-    if (!appUrl) {
-      setMailError(
-        "本体の URL（admin/wrangler.jsonc の APP_URL）が設定されていません",
-      );
-      return;
-    }
-    setMailError(undefined);
-    window.open(noticeGmailUrl(email, appUrl), "_blank", "noopener");
-  };
   const [deleting, setDeleting] = useState<User>();
   const remove = useMutation({
     mutationFn: (id: string) =>
@@ -113,7 +92,7 @@ export function App() {
                     )}
                   </td>
                   <td>
-                    {u.deletionNotifiedAt !== null && noticePending(u) && (
+                    {u.deletionNotifiedAt !== null && (
                       <>
                         {date(u.deletionNotifiedAt)}
                         <span className="admin-sub muted">
@@ -140,19 +119,14 @@ export function App() {
                         ]}
                       />
                     ) : (
-                      u.inactive &&
-                      !noticePending(u) && (
+                      u.notifiable &&
+                      u.deletionNotifiedAt === null && (
                         <Menu
                           label={`${u.email}の操作`}
                           items={[
                             {
-                              label: "通知メールを書く",
-                              icon: Mail,
-                              onSelect: () => writeNotice(u.email),
-                            },
-                            {
-                              label: "送ったので記録",
-                              icon: MailCheck,
+                              label: "削除を連絡したので記録",
+                              icon: MessageCircleWarning,
                               onSelect: () => notice.mutate(u.id),
                             },
                           ]}
@@ -165,9 +139,6 @@ export function App() {
             </tbody>
           </table>
         </div>
-      )}
-      {mailError && (
-        <p className="admin-error">通知メールを書けません: {mailError}</p>
       )}
       {notice.isError && (
         <p className="admin-error">
