@@ -2,6 +2,7 @@
 // ログインの部分も通して API を呼ぶ
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { api } from "./app";
 import { session, user } from "./db/auth-schema";
 import { cards, decks } from "./db/schema";
 import { db, login, request, signedToken } from "./test-login";
@@ -21,23 +22,19 @@ async function owner() {
   return { ...me, deck, card };
 }
 
-// データの API と同意の API のすべての口
+// ログインなしで使う口（src/server/app.ts でセッションの確認より前に置いたもの）
+const PUBLIC = ["/api/auth/*", "/api/backup.schema.json"];
+
+// ログインが要るすべての口。登録した口（Hono の routes）から集めるので、口を足しても漏れない。
+// ALL はミドルウェア、同じ口が 2 回出るのは検証（zValidator）を挟んだもの。:id は実在する ID にする
 function endpoints(deckId: string, cardId: string) {
-  const backup = { version: 2, decks: [], cards: [] };
-  return [
-    ["GET", "/api/decks"],
-    ["POST", "/api/decks", { name: "x" }],
-    ["GET", `/api/decks/${deckId}`],
-    ["PATCH", `/api/decks/${deckId}`, { name: "x" }],
-    ["DELETE", `/api/decks/${deckId}`],
-    ["POST", `/api/decks/${deckId}/cards`, { front: "x", back: "x" }],
-    ["PATCH", `/api/cards/${cardId}`, { learned: true }],
-    ["DELETE", `/api/cards/${cardId}`],
-    ["GET", "/api/backup"],
-    ["PUT", "/api/backup", backup],
-    ["POST", "/api/consent"],
-    ["POST", "/api/consent/decline"],
-  ] as const;
+  const list = api.routes
+    .filter((r) => r.method !== "ALL" && !PUBLIC.includes(r.path))
+    .map(({ method, path }) => [
+      method,
+      path.replace(":id", path.startsWith("/api/cards/") ? cardId : deckId),
+    ]);
+  return [...new Map(list.map((e) => [e.join(" "), e])).values()];
 }
 
 const snapshot = async () => ({
@@ -81,8 +78,12 @@ describe("P1-6 有効なセッションがないリクエストには、デー�
       const me = await owner();
       const token = await prepare(me);
       const before = await snapshot();
-      for (const [method, path, body] of endpoints(me.deck.id, me.card.id)) {
-        const res = await request(path, { token, method, body });
+      expect(endpoints(me.deck.id, me.card.id)).toContainEqual([
+        "GET",
+        "/api/decks",
+      ]);
+      for (const [method, path] of endpoints(me.deck.id, me.card.id)) {
+        const res = await request(path, { token, method });
         expect(res.status, `${method} ${path}`).toBe(401);
         expect(await res.text()).not.toMatch(me.deck.id);
       }

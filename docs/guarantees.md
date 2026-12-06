@@ -21,7 +21,7 @@ Soraca が守る約束。利用者のデータを守るとともに、起きた�
 | P1-3 | `src/` から `admin/` を import しない | `biome.json` の overrides（Biome の `noRestrictedImports`。`make lint`） |
 | P1-4 | 本体の成果物（`dist/`）に管理画面のコードが含まれない | `scripts/check-dist.mjs main`（`npm run build` の最後。管理画面にしかない文字列が `dist/` にないことを確かめる） |
 | P1-5 | 管理画面は、Cloudflare Access の JWT がなければ応答しない | `admin/src/server/access.test.ts`（JWT がない・署名や発行元や AUD や期限が違う・設定が空なら 403）<br>`scripts/check-dist.mjs admin`（`npm run build:admin` の最後。本番の Worker に JWT の確認が入っていることを確かめる） |
-| P1-6 | 有効なセッションがないリクエストには、データの API が 401 を返す | `src/server/session.test.ts`（ログインの部分も通して、Cookie なし・でたらめな値・署名なし・署名違い・期限切れ・削除済みのユーザーで、データと同意のすべての口が 401 を返し、データが変わらないことを確かめる） |
+| P1-6 | 有効なセッションがないリクエストには、データの API が 401 を返す | `src/server/session.test.ts`（ログインの部分も通して、Cookie なし・でたらめな値・署名なし・署名違い・期限切れ・削除済みのユーザーで、ログインが要るすべての口（Hono に登録した口から集める）が 401 を返し、データが変わらないことを確かめる） |
 | P1-7 | 誰のリクエストかはセッションだけから決め、本文・ヘッダー・URL の値では決めない | `src/server/session.test.ts`（本文・ヘッダー・クエリ・URL に他人の ID や他人の正しいセッショントークンを入れても、本人として扱うこと。Cookie がなければ 401 になること） |
 | P1-8 | 管理者が他人としてログインする機能（Better Auth の admin プラグインの impersonate など）を持たない | `src/server/auth.test.ts`（本体の Better Auth に admin・impersonate の口がない）<br>`admin/src/server/users.test.ts`（管理画面の API の口が決まったものだけ。消す口はアカウントごとの削除だけ） |
 
