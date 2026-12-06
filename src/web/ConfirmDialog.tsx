@@ -31,7 +31,7 @@ export function ConfirmDeleteDialog({
           type="button"
           className="btn danger"
           disabled={busy}
-          // 失敗は main.tsx で知らせる。そのときは開いたままにする
+          // 失敗は createQueryClient（queries.ts）で知らせる。そのときは開いたままにする
           onClick={() => {
             setBusy(true);
             onConfirm().then(onClose, () => setBusy(false));

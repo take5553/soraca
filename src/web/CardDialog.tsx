@@ -49,7 +49,7 @@ export function CardDialog({
       keepAdding = keep;
       await add.mutateAsync(input.data);
     } catch {
-      return; // 失敗は main.tsx で知らせる。入力を残したまま開いておく
+      return; // 失敗は createQueryClient（queries.ts）で知らせる。入力を残したまま開いておく
     }
     if (!keep) return onClose();
     // 連続作成: 閉じずに入力欄を空にする

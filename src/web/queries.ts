@@ -1,14 +1,41 @@
-// サーバーのデータ（TanStack Query）。変更が終わると main.tsx の MutationCache がすべてのクエリを読み直す
+// サーバーのデータ（TanStack Query）。変更が終わるとすべてのクエリを読み直す（createQueryClient）
 import {
   type Mutation,
+  MutationCache,
   matchMutation,
-  type QueryClient,
+  QueryClient,
   useMutation,
   useQuery,
 } from "@tanstack/react-query";
 import { ApiError, call, client } from "./api";
 import { authClient } from "./auth";
 import { guestApi, useIsGuest } from "./guest";
+
+export const isLearned = (m: Parameters<typeof matchMutation>[1]) =>
+  matchMutation({ mutationKey: learnedKey }, m);
+
+// 変更が終わったら（成功しても失敗しても）すべてのクエリを読み直す。保存に失敗したら知らせる。
+// 暗記済みの切り替えは知らせず未送信の一覧に残し（Unsent.tsx）、読み直しは後ろに続きがなくなってから
+// にする（途中で読み直すと、まだ送っていない切り替えが画面から一時的に消える）
+export function createQueryClient() {
+  const queryClient: QueryClient = new QueryClient({
+    mutationCache: new MutationCache({
+      onError: (e, _vars, _context, m) => {
+        if (!isLearned(m)) alert(`保存に失敗しました: ${e.message}`);
+      },
+      onSettled: (_data, _error, _vars, _context, m) => {
+        if (
+          isLearned(m) &&
+          queryClient.isMutating({ mutationKey: learnedKey }) > 1
+        )
+          return;
+        return queryClient.invalidateQueries();
+      },
+    }),
+  });
+  setLearnedDefaults(queryClient);
+  return queryClient;
+}
 
 // ゲスト（guest.ts）はサーバーの代わりに sessionStorage を読み書きする。キャッシュがログイン中のユーザーの
 // データと混ざらないよう、キーの先頭に "guest" を付ける
