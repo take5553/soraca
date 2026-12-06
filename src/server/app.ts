@@ -3,7 +3,7 @@ import type { BatchItem, BatchResponse } from "drizzle-orm/batch";
 import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
 import { Hono } from "hono";
 import type { Auth } from "./auth";
-import { backupApi } from "./backup";
+import { backupApi, backupJsonSchema } from "./backup";
 import { cardsApi } from "./cards";
 import { consentApi } from "./consent";
 import { decksApi } from "./decks";
@@ -32,6 +32,8 @@ export const api = new Hono<AppEnv>()
   .basePath("/api")
   // ログイン・ログアウト・セッション取得は Better Auth に任せる
   .on(["GET", "POST"], "/auth/*", (c) => c.var.auth.handler(c.req.raw))
+  // バックアップの形式の仕様は誰でも読める（他のアプリとの変換に使う。利用者のデータは含まない）
+  .get("/backup.schema.json", (c) => c.json(backupJsonSchema))
   .use(async (c, next) => {
     const session = await c.var.auth.api.getSession({
       headers: c.req.raw.headers,

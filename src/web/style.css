@@ -1334,3 +1334,67 @@ kbd {
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+/* バックアップのモーダル（src/web/BackupDialog.tsx） */
+.backup-list {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.backup-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-10) var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.backup-text {
+  flex: 1;
+  min-width: 0;
+}
+.backup-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+
+/* 「?」の補足（src/web/HelpTip.tsx）。「?」の上に出す */
+.help-tip {
+  position: relative;
+  display: inline-flex;
+}
+.help-tip-btn {
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: help;
+}
+.help-tip-btn:hover {
+  color: var(--fg);
+}
+.help-tip-body {
+  position: absolute;
+  bottom: calc(100% + var(--space-4));
+  left: 0;
+  z-index: 1;
+  width: max-content;
+  max-width: 260px;
+  padding: var(--space-8) var(--space-10);
+  font-size: var(--text-caption);
+  font-weight: normal;
+  line-height: 1.6;
+  color: var(--fg);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-menu);
+}

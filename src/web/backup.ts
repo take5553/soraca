@@ -1,5 +1,5 @@
-// バックアップの書き出し（ダウンロード）と読み込み（今のデータをすべて置き換える）
-import { backupSchema } from "../shared/schema";
+// バックアップの書き出し（ダウンロード）と読み込み（今のデータをすべて置き換える）、形式の仕様のダウンロード
+import { backupSchema, backupSchemaPath } from "../shared/schema";
 import { call, client } from "./api";
 
 export async function exportBackup() {
@@ -12,6 +12,14 @@ export async function exportBackup() {
   a.download = `soraca-backup-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
+}
+
+// 形式の仕様（JSON Schema）をダウンロードする。他のアプリとの変換を AI に頼むとき、データと一緒に渡してもらう
+export function downloadBackupSchema() {
+  const a = document.createElement("a");
+  a.href = backupSchemaPath;
+  a.download = "soraca-backup.schema.json";
+  a.click();
 }
 
 // 確認でキャンセルしたら false。読めない・保存できないときは投げる
