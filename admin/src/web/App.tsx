@@ -1,46 +1,25 @@
 // 管理画面。ユーザーの一覧（件数まで。デッキ名やカードの中身は出さない）・招待・削除の通知・削除
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Mail, MailCheck, Trash } from "lucide-react";
+import { MessageCircleWarning, Trash, Undo2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 // 見出しのアイコンは本体と同じ色のもの（favicon はグレーにした admin/public/favicon.svg）
 import appMark from "../../../public/favicon.svg";
 import { call } from "../../../src/web/api";
 import { ConfirmDeleteDialog } from "../../../src/web/ConfirmDialog";
-import { Menu } from "../../../src/web/Menu";
+import { Menu, type MenuItem } from "../../../src/web/Menu";
 import { NOTICE_MS } from "../shared/notice";
 import { client } from "./api";
-import { noticeGmailUrl } from "./notice";
 
 type User = Awaited<ReturnType<typeof listUsers>>[number];
 
 const listUsers = () => call(client.users.$get());
-const getConfig = () => call(client.config.$get());
 const date = (ms: number) => new Date(ms).toLocaleDateString("ja-JP");
 const num = (n: number) => n.toLocaleString("ja-JP");
 const sum = (users: User[], key: "decks" | "cards") =>
   users.reduce((total, u) => total + u[key], 0);
-// 知らせた後に使っていない（使ったら、その通知はもう効かない）
-const noticePending = (u: User) =>
-  u.deletionNotifiedAt !== null &&
-  u.lastActiveAt !== null &&
-  u.lastActiveAt < u.deletionNotifiedAt;
 
 export function App() {
   const users = useQuery({ queryKey: ["users"], queryFn: listUsers });
-  const config = useQuery({ queryKey: ["config"], queryFn: getConfig });
-  const [mailError, setMailError] = useState<string>();
-  // 本体の URL（admin/wrangler.jsonc の APP_URL）を入れた Gmail の作成画面を新しいタブで開く
-  const writeNotice = (email: string) => {
-    const appUrl = config.data?.appUrl;
-    if (!appUrl) {
-      setMailError(
-        "本体の URL（admin/wrangler.jsonc の APP_URL）が設定されていません",
-      );
-      return;
-    }
-    setMailError(undefined);
-    window.open(noticeGmailUrl(email, appUrl), "_blank", "noopener");
-  };
   const [deleting, setDeleting] = useState<User>();
   const remove = useMutation({
     mutationFn: (id: string) =>
@@ -49,6 +28,10 @@ export function App() {
   const notice = useMutation({
     mutationFn: (id: string) =>
       call(client.users[":id"].notice.$post({ param: { id } })),
+  });
+  const cancelNotice = useMutation({
+    mutationFn: (id: string) =>
+      call(client.users[":id"].notice.$delete({ param: { id } })),
   });
 
   return (
@@ -113,7 +96,7 @@ export function App() {
                     )}
                   </td>
                   <td>
-                    {u.deletionNotifiedAt !== null && noticePending(u) && (
+                    {u.deletionNotifiedAt !== null && (
                       <>
                         {date(u.deletionNotifiedAt)}
                         <span className="admin-sub muted">
@@ -127,38 +110,28 @@ export function App() {
                   <td className="num">{u.cards}</td>
                   <td className="admin-actions">
                     {/* 消せる・知らせられる条件はサーバーが決める（docs/guarantees.md の P2-1） */}
-                    {u.deletable ? (
-                      <Menu
-                        label={`${u.email}の操作`}
-                        items={[
-                          {
-                            label: "削除する",
-                            icon: Trash,
-                            danger: true,
-                            onSelect: () => setDeleting(u),
+                    <UserMenu
+                      email={u.email}
+                      items={[
+                        u.notifiable &&
+                          u.deletionNotifiedAt === null && {
+                            label: "削除を連絡したので記録",
+                            icon: MessageCircleWarning,
+                            onSelect: () => notice.mutate(u.id),
                           },
-                        ]}
-                      />
-                    ) : (
-                      u.inactive &&
-                      !noticePending(u) && (
-                        <Menu
-                          label={`${u.email}の操作`}
-                          items={[
-                            {
-                              label: "通知メールを書く",
-                              icon: Mail,
-                              onSelect: () => writeNotice(u.email),
-                            },
-                            {
-                              label: "送ったので記録",
-                              icon: MailCheck,
-                              onSelect: () => notice.mutate(u.id),
-                            },
-                          ]}
-                        />
-                      )
-                    )}
+                        u.deletionNotifiedAt !== null && {
+                          label: "連絡の記録を取り消す",
+                          icon: Undo2,
+                          onSelect: () => cancelNotice.mutate(u.id),
+                        },
+                        u.deletable && {
+                          label: "削除する",
+                          icon: Trash,
+                          danger: true,
+                          onSelect: () => setDeleting(u),
+                        },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}
@@ -166,12 +139,14 @@ export function App() {
           </table>
         </div>
       )}
-      {mailError && (
-        <p className="admin-error">通知メールを書けません: {mailError}</p>
-      )}
       {notice.isError && (
         <p className="admin-error">
           記録できませんでした: {notice.error.message}
+        </p>
+      )}
+      {cancelNotice.isError && (
+        <p className="admin-error">
+          取り消せませんでした: {cancelNotice.error.message}
         </p>
       )}
       {remove.isError && (
@@ -194,6 +169,19 @@ export function App() {
       )}
     </main>
   );
+}
+
+// 行ごとの「…」メニュー。出せる操作（false でないもの）がなければメニューも出さない
+function UserMenu({
+  email,
+  items,
+}: {
+  email: string;
+  items: (MenuItem | false)[];
+}) {
+  const shown = items.filter((item): item is MenuItem => item !== false);
+  if (shown.length === 0) return null;
+  return <Menu label={`${email}の操作`} items={shown} />;
 }
 
 function InviteForm() {

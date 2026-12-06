@@ -8,7 +8,6 @@ import {
   eq,
   isNotNull,
   isNull,
-  lt,
   lte,
   or,
   type SQL,
@@ -21,9 +20,9 @@ import { user } from "../../../src/server/db/auth-schema";
 import { cards, decks } from "../../../src/server/db/schema";
 import { NOTICE_MS } from "../shared/notice";
 
-// db は D1 の接続、appUrl は本体の URL（admin/wrangler.jsonc の APP_URL。通知メールに入れる）
+// db は D1 の接続
 export type AdminEnv = {
-  Variables: { db: DrizzleD1Database; appUrl: string };
+  Variables: { db: DrizzleD1Database };
 };
 
 // Better Auth はメールアドレスを小文字にしてから探すので、小文字で保存する
@@ -35,24 +34,17 @@ const invite = z.object({
     .pipe(z.email("メールアドレスの形ではありません")),
 });
 
-// 消せる・知らせられる条件（docs/guarantees.md の P2-1、ADR 0017）。一覧の表示と、知らせる・消す操作の
+// 消せる・知らせられる条件（docs/guarantees.md の P2-1、ADR 0019）。一覧の表示と、知らせる・消す操作の
 // どちらもここから作るので、画面に出る判断と実際の操作は食い違わない
-const yearBefore = (now: Date) => {
-  const d = new Date(now);
-  d.setFullYear(d.getFullYear() - 1);
-  return d;
-};
 // 同意していない（データの API は同意まで弾いているので、デッキもカードもない）
 const unconsented = isNull(user.consentedAt);
-// 同意していて、最後に使ってから 1 年以上たった
-const inactive = (now: Date) =>
-  and(isNotNull(user.consentedAt), lte(user.lastActiveAt, yearBefore(now)));
-// 長く使われていないことを知らせてから 30 日以上たち、その後に使っていない
+// 同意している（削除を知らせられる。理由は問わない）
+const consented = isNotNull(user.consentedAt);
+// 同意していて、削除を知らせてから 1 週間以上たった
 const noticeExpired = (now: Date) =>
   and(
-    inactive(now),
+    consented,
     lte(user.deletionNotifiedAt, new Date(now.getTime() - NOTICE_MS)),
-    lt(user.lastActiveAt, user.deletionNotifiedAt),
   );
 const deletable = (now: Date) => or(unconsented, noticeExpired(now));
 const flag = (cond: SQL | undefined) =>
@@ -84,7 +76,7 @@ export const usersApi = new Hono<AdminEnv>()
         deletionNotifiedAt: user.deletionNotifiedAt,
         decks: sql<number>`coalesce(${deckCount.n}, 0)`,
         cards: sql<number>`coalesce(${cardCount.n}, 0)`,
-        inactive: flag(inactive(now)),
+        notifiable: flag(consented),
         deletable: flag(deletable(now)),
       })
       .from(user)
@@ -114,30 +106,37 @@ export const usersApi = new Hono<AdminEnv>()
       return c.json({ error: "このメールアドレスは登録済みです" }, 409);
     return c.json(created, 201);
   })
-  // 削除を知らせた日時を記録する。メールは管理者が自分のメールアプリから送る（ADR 0017）。
-  // 記録できるのは最後に使ってから 1 年以上たったアカウントだけ。記録し直すと、30 日を数え直す
+  // 削除を知らせた日時を記録する。知らせるのは管理者が招待のときの連絡先から（ADR 0019）。
+  // 記録できるのは同意したアカウントだけ。記録し直すと、1 週間を数え直す
   .post("/:id/notice", async (c) => {
     const id = c.req.param("id");
-    const now = new Date();
     const [notified] = await c.var.db
       .update(user)
-      .set({ deletionNotifiedAt: now })
-      .where(and(eq(user.id, id), inactive(now)))
+      .set({ deletionNotifiedAt: new Date() })
+      .where(and(eq(user.id, id), consented))
       .returning({ id: user.id });
     if (notified) return c.body(null, 204);
     if (!(await exists(c.var.db, id)))
       return c.json({ error: "見つかりません" }, 404);
     return c.json(
-      {
-        error:
-          "最後に使ってから 1 年たっていないアカウントには知らせられません",
-      },
+      { error: "同意していないアカウントには知らせられません" },
       409,
     );
   })
+  // 削除を知らせた記録を取り消す（本人が使い続けたいと返事をしたときなど）。消せる日は、次に記録した日から数え直す
+  .delete("/:id/notice", async (c) => {
+    const id = c.req.param("id");
+    const [cleared] = await c.var.db
+      .update(user)
+      .set({ deletionNotifiedAt: null })
+      .where(eq(user.id, id))
+      .returning({ id: user.id });
+    if (!cleared) return c.json({ error: "見つかりません" }, 404);
+    return c.body(null, 204);
+  })
   // アカウントの削除。デッキ・カード・ログイン方法・セッションは外部キーの cascade で一緒に消え、写しは残さない（P4-1）。
-  // 消せるのは、同意していないアカウントか、知らせてから 30 日たってその後に使っていないアカウントだけ（P2-1）。
-  // 条件の確認と削除を 1 つの文で行い、その間にログインされても消さない
+  // 消せるのは、同意していないアカウントか、知らせてから 1 週間たったアカウントだけ（P2-1）。
+  // 条件の確認と削除を 1 つの文で行う
   .delete("/:id", async (c) => {
     const id = c.req.param("id");
     const [deleted] = await c.var.db
@@ -150,7 +149,7 @@ export const usersApi = new Hono<AdminEnv>()
     return c.json(
       {
         error:
-          "消せるのは、同意していないアカウントか、知らせてから 30 日たってその後に使っていないアカウントだけです",
+          "消せるのは、同意していないアカウントか、知らせてから 1 週間たったアカウントだけです",
       },
       409,
     );

@@ -15,7 +15,6 @@ const db = drizzle(env.DB);
 const app = new Hono<AdminEnv>()
   .use(async (c, next) => {
     c.set("db", db);
-    c.set("appUrl", "https://soraca.example.workers.dev");
     await next();
   })
   .route("/", adminApi);
@@ -27,11 +26,6 @@ const find = (address: string) =>
 
 const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (n: number) => new Date(Date.now() - n * DAY);
-const yearAgo = () => {
-  const d = new Date();
-  d.setFullYear(d.getFullYear() - 1);
-  return d;
-};
 
 // GitHub でログインしたことのあるユーザー（ログイン方法がある）。デッキとカードも持たせる。
 // 既定は同意済みで、今使ったところ
@@ -76,6 +70,8 @@ async function loggedInUser({
 
 const remove = (id: string) => api.users[":id"].$delete({ param: { id } });
 const notify = (id: string) => api.users[":id"].notice.$post({ param: { id } });
+const cancelNotice = (id: string) =>
+  api.users[":id"].notice.$delete({ param: { id } });
 const cardsOf = (id: string) =>
   db
     .select({ card: cards.id })
@@ -109,7 +105,7 @@ describe("招待", () => {
 describe("一覧", () => {
   it("件数と最後に使った日時、知らせられるか・消せるかを返す。招待中の人の最後に使った日時は null", async () => {
     const id = await loggedInUser();
-    const inactive = await loggedInUser({ lastActiveAt: daysAgo(400) });
+    const notified = await loggedInUser({ deletionNotifiedAt: daysAgo(8) });
     const address = email();
     await api.users.$post({ json: { email: address } });
     const list = await (await api.users.$get()).json();
@@ -117,18 +113,18 @@ describe("一覧", () => {
       decks: 1,
       cards: 2,
       lastActiveAt: expect.any(Number),
-      inactive: false,
+      notifiable: true,
       deletable: false,
     });
-    expect(list.find((u) => u.id === inactive)).toMatchObject({
-      inactive: true,
-      deletable: false,
+    expect(list.find((u) => u.id === notified)).toMatchObject({
+      deletionNotifiedAt: expect.any(Number),
+      deletable: true,
     });
     expect(list.find((u) => u.email === address)).toMatchObject({
       decks: 0,
       cards: 0,
       lastActiveAt: null,
-      inactive: false,
+      notifiable: false,
       deletable: true,
     });
   });
@@ -154,16 +150,14 @@ describe("同意していないアカウントの削除", () => {
   });
 });
 
-describe("長く使われていないアカウントの削除", () => {
-  it("P2-1 最後に使ってから 1 年たっていなければ、知らせられず消せない", async () => {
-    const id = await loggedInUser({ lastActiveAt: daysAgo(300) });
+describe("同意したアカウントの削除", () => {
+  it("P2-1 同意していないアカウントには知らせられない", async () => {
+    const id = await loggedInUser({ consentedAt: null });
     expect((await notify(id)).status).toBe(409);
-    expect((await remove(id)).status).toBe(409);
-    expect(await cardsOf(id)).toHaveLength(2);
   });
 
-  it("P2-1 知らせていなければ、知らせてから 30 日たっていなければ消せない", async () => {
-    const id = await loggedInUser({ lastActiveAt: daysAgo(400) });
+  it("P2-1 知らせていなければ、知らせてから 1 週間たっていなければ消せない", async () => {
+    const id = await loggedInUser();
     expect((await remove(id)).status).toBe(409);
     expect((await notify(id)).status).toBe(204);
     const notified = await db.select().from(user).where(eq(user.id, id)).get();
@@ -172,20 +166,8 @@ describe("長く使われていないアカウントの削除", () => {
     expect(await cardsOf(id)).toHaveLength(2);
   });
 
-  it("P2-1 知らせた後に使ったら消せない", async () => {
-    const id = await loggedInUser({
-      lastActiveAt: daysAgo(10),
-      deletionNotifiedAt: daysAgo(40),
-    });
-    expect((await remove(id)).status).toBe(409);
-    expect(await cardsOf(id)).toHaveLength(2);
-  });
-
-  it("P4-1 P2-1 知らせてから 30 日たち、その後に使っていなければ、デッキ・カード・ログイン方法ごと消える", async () => {
-    const id = await loggedInUser({
-      lastActiveAt: daysAgo(400),
-      deletionNotifiedAt: daysAgo(31),
-    });
+  it("P4-1 P2-1 知らせてから 1 週間たてば、デッキ・カード・ログイン方法ごと消える", async () => {
+    const id = await loggedInUser({ deletionNotifiedAt: daysAgo(8) });
     const [deck] = await db.select().from(decks).where(eq(decks.userId, id));
     expect((await remove(id)).status).toBe(204);
     expect(await db.select().from(user).where(eq(user.id, id))).toEqual([]);
@@ -200,9 +182,9 @@ describe("長く使われていないアカウントの削除", () => {
     ).toEqual([]);
   });
 
-  it("P2-1 同意したアカウントが消せるのは、1 年以上使っておらず、知らせてから 30 日以上たち、その後に使っていないときだけ", async () => {
+  it("P2-1 同意したアカウントが消せるのは、知らせてから 1 週間以上たったときだけ", async () => {
     // 最後に使った日時と知らせた日時をでたらめに選び、消せたかどうかが規則どおりかを確かめる
-    const at = fc.integer({ min: 0, max: 800 }).map(daysAgo);
+    const at = fc.integer({ min: 0, max: 30 }).map(daysAgo);
     await fc.assert(
       fc.asyncProperty(
         at,
@@ -210,10 +192,8 @@ describe("長く使われていないアカウントの削除", () => {
         async (lastActiveAt, deletionNotifiedAt) => {
           const id = await loggedInUser({ lastActiveAt, deletionNotifiedAt });
           const expected =
-            lastActiveAt <= yearAgo() &&
             deletionNotifiedAt !== null &&
-            deletionNotifiedAt.getTime() <= Date.now() - NOTICE_MS &&
-            lastActiveAt < deletionNotifiedAt;
+            deletionNotifiedAt.getTime() <= Date.now() - NOTICE_MS;
           expect((await remove(id)).status).toBe(expected ? 204 : 409);
           expect(await cardsOf(id)).toHaveLength(expected ? 0 : 2);
         },
@@ -222,20 +202,30 @@ describe("長く使われていないアカウントの削除", () => {
     );
   });
 
-  it("知らせる相手がいなければ 404", async () => {
+  it("P2-1 知らせた記録を取り消すと消せなくなり、記録し直すと 1 週間を数え直す", async () => {
+    const id = await loggedInUser({ deletionNotifiedAt: daysAgo(8) });
+    expect((await cancelNotice(id)).status).toBe(204);
+    expect((await remove(id)).status).toBe(409);
+    expect((await notify(id)).status).toBe(204);
+    expect((await remove(id)).status).toBe(409);
+    expect(await cardsOf(id)).toHaveLength(2);
+  });
+
+  it("知らせる・取り消す相手がいなければ 404", async () => {
     expect((await notify(crypto.randomUUID())).status).toBe(404);
+    expect((await cancelNotice(crypto.randomUUID())).status).toBe(404);
   });
 });
 
-it("P1-8 P2-2 管理画面の API は設定・一覧・招待・削除の通知の記録・アカウントの削除だけ（ログインさせる口や、デッキ・カードを消す口がない）", () => {
+it("P1-8 P2-2 管理画面の API は一覧・招待・削除の通知の記録とその取り消し・アカウントの削除だけ（ログインさせる口や、デッキ・カードを消す口がない）", () => {
   // 口を足すときは、P1-8（他人としてログインさせない）と P2-2（デッキ・カードを 1 つずつ消さない）に触れないか確かめてから、ここを直す
   // 検証のミドルウェアも 1 つの経路として並ぶので、重ねて数えない
   const routes = new Set(adminApi.routes.map((r) => `${r.method} ${r.path}`));
   expect([...routes]).toEqual([
-    "GET /api/config",
     "GET /api/users",
     "POST /api/users",
     "POST /api/users/:id/notice",
+    "DELETE /api/users/:id/notice",
     "DELETE /api/users/:id",
   ]);
 });

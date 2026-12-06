@@ -12,7 +12,6 @@ const worker = new Hono<{ Bindings: Env } & AdminEnv>();
 if (!import.meta.env.DEV) worker.use(requireAccess);
 worker.use(async (c, next) => {
   c.set("db", drizzle(c.env.DB));
-  c.set("appUrl", c.env.APP_URL);
   await next();
 });
 worker.route("/", adminApi);

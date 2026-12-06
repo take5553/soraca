@@ -2,7 +2,7 @@
 import { Check, Ellipsis, type LucideIcon } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
-type Item = {
+export type MenuItem = {
   label: string;
   icon: LucideIcon;
   onSelect: () => void;
@@ -17,7 +17,7 @@ export function Menu({
   items,
 }: {
   label: string;
-  items: (Item | "separator" | { heading: string })[];
+  items: (MenuItem | "separator" | { heading: string })[];
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
