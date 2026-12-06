@@ -34,8 +34,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.70.2",
-    "@cloudflare/vitest-plugin": "^1.10.0",
+    "@cloudflare/vite-plugin": "^1.72.1",
+    "@cloudflare/vitest-plugin": "^1.10.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.3",
@@ -47,11 +47,10 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2",
-    "wrangler": "^4.169.0"
+    "wrangler": "^4.171.0"
   },
   "allowScripts": {
-    "workerd@1.20261123.1": true,
-    "workerd@1.20261127.1": true,
+    "workerd@1.20261201.1": true,
     "esbuild@0.28.2": true
   }
 }
