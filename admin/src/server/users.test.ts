@@ -70,6 +70,8 @@ async function loggedInUser({
 
 const remove = (id: string) => api.users[":id"].$delete({ param: { id } });
 const notify = (id: string) => api.users[":id"].notice.$post({ param: { id } });
+const cancelNotice = (id: string) =>
+  api.users[":id"].notice.$delete({ param: { id } });
 const cardsOf = (id: string) =>
   db
     .select({ card: cards.id })
@@ -200,12 +202,22 @@ describe("同意したアカウントの削除", () => {
     );
   });
 
-  it("知らせる相手がいなければ 404", async () => {
+  it("P2-1 知らせた記録を取り消すと消せなくなり、記録し直すと 1 週間を数え直す", async () => {
+    const id = await loggedInUser({ deletionNotifiedAt: daysAgo(8) });
+    expect((await cancelNotice(id)).status).toBe(204);
+    expect((await remove(id)).status).toBe(409);
+    expect((await notify(id)).status).toBe(204);
+    expect((await remove(id)).status).toBe(409);
+    expect(await cardsOf(id)).toHaveLength(2);
+  });
+
+  it("知らせる・取り消す相手がいなければ 404", async () => {
     expect((await notify(crypto.randomUUID())).status).toBe(404);
+    expect((await cancelNotice(crypto.randomUUID())).status).toBe(404);
   });
 });
 
-it("P1-8 P2-2 管理画面の API は一覧・招待・削除の通知の記録・アカウントの削除だけ（ログインさせる口や、デッキ・カードを消す口がない）", () => {
+it("P1-8 P2-2 管理画面の API は一覧・招待・削除の通知の記録とその取り消し・アカウントの削除だけ（ログインさせる口や、デッキ・カードを消す口がない）", () => {
   // 口を足すときは、P1-8（他人としてログインさせない）と P2-2（デッキ・カードを 1 つずつ消さない）に触れないか確かめてから、ここを直す
   // 検証のミドルウェアも 1 つの経路として並ぶので、重ねて数えない
   const routes = new Set(adminApi.routes.map((r) => `${r.method} ${r.path}`));
@@ -213,6 +225,7 @@ it("P1-8 P2-2 管理画面の API は一覧・招待・削除の通知の記録�
     "GET /api/users",
     "POST /api/users",
     "POST /api/users/:id/notice",
+    "DELETE /api/users/:id/notice",
     "DELETE /api/users/:id",
   ]);
 });

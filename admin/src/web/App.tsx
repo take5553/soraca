@@ -1,12 +1,12 @@
 // 管理画面。ユーザーの一覧（件数まで。デッキ名やカードの中身は出さない）・招待・削除の通知・削除
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { MessageCircleWarning, Trash } from "lucide-react";
+import { MessageCircleWarning, Trash, Undo2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 // 見出しのアイコンは本体と同じ色のもの（favicon はグレーにした admin/public/favicon.svg）
 import appMark from "../../../public/favicon.svg";
 import { call } from "../../../src/web/api";
 import { ConfirmDeleteDialog } from "../../../src/web/ConfirmDialog";
-import { Menu } from "../../../src/web/Menu";
+import { Menu, type MenuItem } from "../../../src/web/Menu";
 import { NOTICE_MS } from "../shared/notice";
 import { client } from "./api";
 
@@ -28,6 +28,10 @@ export function App() {
   const notice = useMutation({
     mutationFn: (id: string) =>
       call(client.users[":id"].notice.$post({ param: { id } })),
+  });
+  const cancelNotice = useMutation({
+    mutationFn: (id: string) =>
+      call(client.users[":id"].notice.$delete({ param: { id } })),
   });
 
   return (
@@ -106,33 +110,28 @@ export function App() {
                   <td className="num">{u.cards}</td>
                   <td className="admin-actions">
                     {/* 消せる・知らせられる条件はサーバーが決める（docs/guarantees.md の P2-1） */}
-                    {u.deletable ? (
-                      <Menu
-                        label={`${u.email}の操作`}
-                        items={[
-                          {
-                            label: "削除する",
-                            icon: Trash,
-                            danger: true,
-                            onSelect: () => setDeleting(u),
+                    <UserMenu
+                      email={u.email}
+                      items={[
+                        u.notifiable &&
+                          u.deletionNotifiedAt === null && {
+                            label: "削除を連絡したので記録",
+                            icon: MessageCircleWarning,
+                            onSelect: () => notice.mutate(u.id),
                           },
-                        ]}
-                      />
-                    ) : (
-                      u.notifiable &&
-                      u.deletionNotifiedAt === null && (
-                        <Menu
-                          label={`${u.email}の操作`}
-                          items={[
-                            {
-                              label: "削除を連絡したので記録",
-                              icon: MessageCircleWarning,
-                              onSelect: () => notice.mutate(u.id),
-                            },
-                          ]}
-                        />
-                      )
-                    )}
+                        u.deletionNotifiedAt !== null && {
+                          label: "連絡の記録を取り消す",
+                          icon: Undo2,
+                          onSelect: () => cancelNotice.mutate(u.id),
+                        },
+                        u.deletable && {
+                          label: "削除する",
+                          icon: Trash,
+                          danger: true,
+                          onSelect: () => setDeleting(u),
+                        },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}
@@ -143,6 +142,11 @@ export function App() {
       {notice.isError && (
         <p className="admin-error">
           記録できませんでした: {notice.error.message}
+        </p>
+      )}
+      {cancelNotice.isError && (
+        <p className="admin-error">
+          取り消せませんでした: {cancelNotice.error.message}
         </p>
       )}
       {remove.isError && (
@@ -165,6 +169,19 @@ export function App() {
       )}
     </main>
   );
+}
+
+// 行ごとの「…」メニュー。出せる操作（false でないもの）がなければメニューも出さない
+function UserMenu({
+  email,
+  items,
+}: {
+  email: string;
+  items: (MenuItem | false)[];
+}) {
+  const shown = items.filter((item): item is MenuItem => item !== false);
+  if (shown.length === 0) return null;
+  return <Menu label={`${email}の操作`} items={shown} />;
 }
 
 function InviteForm() {

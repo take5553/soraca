@@ -123,6 +123,17 @@ export const usersApi = new Hono<AdminEnv>()
       409,
     );
   })
+  // 削除を知らせた記録を取り消す（本人が使い続けたいと返事をしたときなど）。消せる日は、次に記録した日から数え直す
+  .delete("/:id/notice", async (c) => {
+    const id = c.req.param("id");
+    const [cleared] = await c.var.db
+      .update(user)
+      .set({ deletionNotifiedAt: null })
+      .where(eq(user.id, id))
+      .returning({ id: user.id });
+    if (!cleared) return c.json({ error: "見つかりません" }, 404);
+    return c.body(null, 204);
+  })
   // アカウントの削除。デッキ・カード・ログイン方法・セッションは外部キーの cascade で一緒に消え、写しは残さない（P4-1）。
   // 消せるのは、同意していないアカウントか、知らせてから 1 週間たったアカウントだけ（P2-1）。
   // 条件の確認と削除を 1 つの文で行う
