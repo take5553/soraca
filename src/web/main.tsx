@@ -1,40 +1,14 @@
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import {
-  MutationCache,
-  matchMutation,
-  QueryClient,
-} from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { LucideProvider } from "lucide-react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./App";
-import { learnedKey, setLearnedDefaults } from "./queries";
+import { createQueryClient, isLearned } from "./queries";
 import "./style.css";
 
-const isLearned = (m: Parameters<typeof matchMutation>[1]) =>
-  matchMutation({ mutationKey: learnedKey }, m);
-
-// 変更が終わったら（成功しても失敗しても）すべてのクエリを読み直す。保存に失敗したら知らせる。
-// 暗記済みの切り替えは知らせず未送信の一覧に残し（Unsent.tsx）、読み直しは後ろに続きがなくなってから
-// にする（途中で読み直すと、まだ送っていない切り替えが画面から一時的に消える）
-const queryClient: QueryClient = new QueryClient({
-  mutationCache: new MutationCache({
-    onError: (e, _vars, _context, m) => {
-      if (!isLearned(m)) alert(`保存に失敗しました: ${e.message}`);
-    },
-    onSettled: (_data, _error, _vars, _context, m) => {
-      if (
-        isLearned(m) &&
-        queryClient.isMutating({ mutationKey: learnedKey }) > 1
-      )
-        return;
-      return queryClient.invalidateQueries();
-    },
-  }),
-});
-setLearnedDefaults(queryClient);
+const queryClient = createQueryClient();
 
 // 未送信の暗記済みの切り替えだけを localStorage に残す（クエリのデータは残さない）。
 // 復元したものはログインを確かめてから送り直す（Unsent.tsx）

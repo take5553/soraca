@@ -31,7 +31,7 @@ export function DeckNameDialog({
         navigate(`/decks/${created.id}`);
       }
     } catch {
-      // 失敗は main.tsx で知らせる。入力を残したまま開いておく
+      // 失敗は createQueryClient（queries.ts）で知らせる。入力を残したまま開いておく
     }
   }
 

@@ -33,7 +33,7 @@
 make setup    # 初回のみ（依存パッケージと pre-commit フックを入れる）
 cp .dev.vars.example .dev.vars   # 初回のみ。値の入れ方は下の「GitHub ログインの準備」
 make dev      # → http://localhost:5173（Worker と D1 もローカルで動く。D1 の中身は .wrangler/ に入る）
-make test     # テスト（Vitest。Workers の実行環境で動く）
+make test     # テスト（Vitest。API は Workers の実行環境、画面は jsdom で動く）
 make lint     # Biome と型チェック（tsc -b）
 make fmt      # 自動整形
 make deploy   # ビルドして Cloudflare にデプロイし、本番の D1 にマイグレーションを当てる
@@ -84,7 +84,7 @@ OAuth App は本番用と localhost 用を分けます（ADR 0005）。localhost
 ```
 index.html          エントリ
 vite.config.ts      Vite（React ＋ Cloudflare プラグイン）
-vitest.config.ts    テスト（Workers の実行環境で動かす）
+vitest.config.ts    テスト（API は Workers の実行環境、画面は jsdom で動かす）
 wrangler.jsonc      Worker の設定（静的アセット配信・D1 のバインディング・必要な秘密情報）
 drizzle.config.ts   マイグレーションの生成（drizzle-kit）
 drizzle/            マイグレーションの SQL（生成物。手で書き換えない）
