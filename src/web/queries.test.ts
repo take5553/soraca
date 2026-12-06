@@ -57,7 +57,7 @@ const toggle = (qc: QueryClient, v: LearnedVars) =>
     .catch(() => {});
 
 describe("暗記済みの切り替えの送信", () => {
-  it("通信エラーは 10 回まで送り直し、だめなら未送信に残す。成功したら消す", async () => {
+  it("P3-1 通信エラーは 10 回まで送り直し、だめなら未送信に残す。成功したら消す", async () => {
     const qc = newClient();
     replies = Array(11).fill("net");
     await toggle(qc, vars("a"));
@@ -90,7 +90,7 @@ describe("暗記済みの切り替えの送信", () => {
     expect(sent).toEqual(["a:true", "a:true", "b:true", "a:false"]);
   });
 
-  it("閉じる前の未送信を復元し、送信中だったものだけ送り直す", async () => {
+  it("P3-1 閉じる前の未送信を復元し、送信中だったものだけ送り直す", async () => {
     const old = newClient();
     replies = [404];
     await toggle(old, vars("failed"));

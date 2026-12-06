@@ -1,4 +1,4 @@
-// P2-3 Cloudflare Access の JWT を確かめる（docs/guarantees.md）。Access は通したリクエストに
+// P1-5 Cloudflare Access の JWT を確かめる（docs/guarantees.md）。Access は通したリクエストに
 // Cf-Access-Jwt-Assertion ヘッダーで署名付きの JWT を付ける。Access の設定を誤ったり外したりしても
 // 開かないよう、Worker の中でも署名・発行元（チームドメイン）・AUD タグ・期限を確かめる（Cloudflare の推奨）
 import { createMiddleware } from "hono/factory";

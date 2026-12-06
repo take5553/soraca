@@ -1,4 +1,4 @@
-// P2-3 管理画面は、Cloudflare Access の JWT がなければ応答しない（docs/guarantees.md）
+// P1-5 管理画面は、Cloudflare Access の JWT がなければ応答しない（docs/guarantees.md）
 import { Hono } from "hono";
 import { sign } from "hono/jwt";
 import type { HonoJsonWebKey } from "hono/utils/jwt/jws";
@@ -62,7 +62,7 @@ const request = (jwt?: string, e: AccessBindings = env) =>
     e,
   );
 
-describe("P2-3 Cloudflare Access の JWT", () => {
+describe("P1-5 Cloudflare Access の JWT", () => {
   afterEach(() => vi.restoreAllMocks());
   const certs = vi.fn();
   const serveCerts = () =>
