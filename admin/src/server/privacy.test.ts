@@ -32,7 +32,6 @@ const op = fc.oneof(
     cards: fc.array(fc.record({ front: text, back: text }), { maxLength: 3 }),
   }),
   fc.record({ kind: fc.constant("list") }),
-  fc.record({ kind: fc.constant("invite") }),
   fc.record({ kind: fc.constant("cancel"), target }),
 );
 type Op = typeof op extends fc.Arbitrary<infer T> ? T : never;
@@ -103,11 +102,6 @@ async function run(ops: Op[]) {
       case "list":
         await call("GET", "/api/users");
         break;
-      case "invite": {
-        const email = `${crypto.randomUUID()}@example.com`;
-        await call("POST", "/api/users", { email });
-        break;
-      }
       case "cancel":
         await call("DELETE", `/api/users/${pick(op.target)}`);
         break;

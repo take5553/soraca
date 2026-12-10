@@ -17,9 +17,7 @@ export function LoginPage() {
     <LoginPanel>
       {error && (
         <p className="login-error" role="alert">
-          {error === "signup_disabled"
-            ? "このアカウントは招待されていません。"
-            : `ログインに失敗しました（${error}）。`}
+          ログインに失敗しました（{error}）。
         </p>
       )}
       <button

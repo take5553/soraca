@@ -17,14 +17,9 @@ export function createAuth(db: Db, config: AuthConfig) {
     baseURL: config.baseURL,
     database: drizzleAdapter(db, { provider: "sqlite", schema }),
     socialProviders: {
-      github: {
-        ...config.github,
-        // 招待制（ADR 0013）。ユーザーは作らず、管理画面で事前に作ったユーザー（メールアドレスが同じ）に
-        // 結び付けるだけにする。招待されていない人は /login?error=signup_disabled へ戻る。
-        // disableImplicitSignUp は画面から requestSignUp を送れば登録できてしまうので、こちらを使う。
-        // 誰でも登録できるようにするときは、この行を外す
-        disableSignUp: true,
-      },
+      // 誰でも登録できる（ADR 0020）。初めてログインした人はユーザーが作られ、同意するまでは
+      // 同意画面に閉じ込める（下の consentedAt）
+      github: config.github,
     },
     // 保存するのはログインに要るものだけにする（ADR 0013）。GitHub の名前とアイコン、GitHub の API を
     // 呼ぶためのトークンは使わないので、書き込む前に取り除く。列は Better Auth が起動時に

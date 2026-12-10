@@ -1,6 +1,5 @@
-// ユーザーの一覧・招待・削除。デッキ名とカードの中身は返さない（件数まで。P1-2）。
+// ユーザーの一覧・削除の通知・削除。デッキ名とカードの中身は返さない（件数まで。P1-2）。
 // 消すのはアカウントごとで、デッキやカードを 1 つずつ消す口は持たない（P2-2）。ログインさせる口も持たない（P1-8）
-import { zValidator } from "@hono/zod-validator";
 import {
   and,
   asc,
@@ -15,7 +14,6 @@ import {
 } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { Hono } from "hono";
-import { z } from "zod";
 import { user } from "../../../src/server/db/auth-schema";
 import { cards, decks } from "../../../src/server/db/schema";
 import { NOTICE_MS } from "../shared/notice";
@@ -25,16 +23,7 @@ export type AdminEnv = {
   Variables: { db: DrizzleD1Database };
 };
 
-// Better Auth はメールアドレスを小文字にしてから探すので、小文字で保存する
-const invite = z.object({
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .pipe(z.email("メールアドレスの形ではありません")),
-});
-
-// 消せる・知らせられる条件（docs/guarantees.md の P2-1、ADR 0019）。一覧の表示と、知らせる・消す操作の
+// 消せる・知らせられる条件（docs/guarantees.md の P2-1、ADR 0019・0020）。一覧の表示と、知らせる・消す操作の
 // どちらもここから作るので、画面に出る判断と実際の操作は食い違わない
 // 同意していない（データの API は同意まで弾いているので、デッキもカードもない）
 const unconsented = isNull(user.consentedAt);
@@ -51,7 +40,7 @@ const flag = (cond: SQL | undefined) =>
   sql<number>`coalesce(${cond}, 0)`.mapWith(Boolean);
 
 export const usersApi = new Hono<AdminEnv>()
-  // lastActiveAt は最後に使った日時（ログインかセッションの延長）。一度もログインしていない（招待中の）人は null
+  // lastActiveAt は最後に使った日時（ログインかセッションの延長）。一度もログインしていない人は null（招待制のころに作り、ログインされていないもの）
   .get("/", async (c) => {
     const db = c.var.db;
     const now = new Date();
@@ -93,20 +82,7 @@ export const usersApi = new Hono<AdminEnv>()
       })),
     );
   })
-  // 招待。ユーザーだけを先に作っておくと、同じメールアドレスの GitHub アカウントで初めてログインしたときに
-  // 結び付く。Better Auth は確認済み（email_verified = 1）のユーザーにしか結び付けない
-  .post("/", zValidator("json", invite), async (c) => {
-    const { email } = c.req.valid("json");
-    const [created] = await c.var.db
-      .insert(user)
-      .values({ id: crypto.randomUUID(), name: "", email, emailVerified: true })
-      .onConflictDoNothing({ target: user.email })
-      .returning({ id: user.id });
-    if (!created)
-      return c.json({ error: "このメールアドレスは登録済みです" }, 409);
-    return c.json(created, 201);
-  })
-  // 削除を知らせた日時を記録する。知らせるのは管理者が招待のときの連絡先から（ADR 0019）。
+  // 削除を知らせた日時を記録する。知らせるのは管理者が登録のメールアドレスへ（ADR 0020）。
   // 記録できるのは同意したアカウントだけ。記録し直すと、1 週間を数え直す
   .post("/:id/notice", async (c) => {
     const id = c.req.param("id");

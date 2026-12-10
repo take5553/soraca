@@ -4,7 +4,7 @@
 
 ## 使い方
 
-1. GitHub でログインする（管理画面で招待したメールアドレスのアカウントだけ入れる）。初めてのときは、保存する情報と注意事項を読んで同意すると使いはじめられる
+1. GitHub でログインする（誰でも登録できる）。初めてのときは、保存する情報と注意事項を読んで同意すると使いはじめられる
 2. 「＋ デッキを作る」でデッキを作る
 3. デッキ名をクリックし、「＋ カードを追加」でカードを追加（「連続作成」をオンにすると続けて追加できる）
 4. デッキの画面の「▶ 学習を始める」で出題 → カードをクリックで答えを表示 → もう一度クリックで次へ。暗記できたら右下の「暗記済み」を押す。左下の「戻る」で裏 → 表 → 前のカードの裏…と戻れる。全部見終えると「終了！」が出て、クリックでデッキの画面に戻る（途中でも左上の「中断」で戻れる）
@@ -49,7 +49,7 @@ make deploy-admin  # 管理画面をビルドして Cloudflare にデプロイ�
 
 ### 管理画面
 
-ユーザーの一覧・招待・アカウントの削除の通知の記録と削除をする自分専用の画面です（[仕様](docs/spec/admin.md)・[ADR 0016](docs/adr/0016-admin-worker.md)・[ADR 0019](docs/adr/0019-alpha-account-deletion.md)）。本体とは別の Worker（`soraca-admin`）で、Cloudflare Access の内側に置きます。
+ユーザーの一覧・アカウントの削除の通知の記録と削除をする自分専用の画面です（[仕様](docs/spec/admin.md)・[ADR 0016](docs/adr/0016-admin-worker.md)・[ADR 0019](docs/adr/0019-alpha-account-deletion.md)・[ADR 0020](docs/adr/0020-open-signup.md)）。本体とは別の Worker（`soraca-admin`）で、Cloudflare Access の内側に置きます。
 
 - 本体と管理画面は別々にデプロイします。DB のスキーマを変えたときは、本体（`make deploy`。マイグレーションを当てる）を先に出してから管理画面を出します。
 - `make dev-admin` は Access を通らないので、JWT を確かめません。
@@ -77,8 +77,6 @@ OAuth App は本番用と localhost 用を分けます（ADR 0005）。localhost
 5. `BETTER_AUTH_SECRET` に `openssl rand -base64 32` の出力を入れる
 `.dev.vars` を変えたら `make dev` を起動し直します。
 
-ログインする前に、`make dev` を一度起動して（ローカルの D1 ができる）から、管理画面（`make dev-admin`）で自分の GitHub の primary メールアドレスを招待します（招待していない人はログインできません）。
-
 ### 構成
 
 ```
@@ -91,7 +89,7 @@ drizzle/            マイグレーションの SQL（生成物。手で書き�
 .dev.vars           ローカルの秘密情報（git 管理外。.dev.vars.example を写す）
 src/worker.ts       Worker の入口。Cloudflare 専用のコードはここだけ
 src/server/         API（Hono）。app.ts が入口で、decks.ts・cards.ts・backup.ts に分ける
-src/server/auth.ts  ログイン（Better Auth）。招待したユーザーだけ。同意の API は consent.ts
+src/server/auth.ts  ログイン（Better Auth）。同意の API は consent.ts
 src/server/db/      DB のスキーマ（Drizzle）。schema.ts がデッキ・カード、auth-schema.ts がログイン
 src/shared/         画面と API で共有する入力の検証（Zod）
 src/web/            画面（React）。ルーティングは App.tsx、サーバーのデータは queries.ts、ゲストのデータは guest.ts
