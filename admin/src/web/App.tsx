@@ -159,8 +159,8 @@ export function App() {
           target={deleting.email}
           message={
             deleting.consentedAt === null
-              ? "同意していないアカウントです（デッキ・カードはありません）。このメールアドレスではログインできなくなります。"
-              : "デッキとカードもすべて消え、元に戻せません。このメールアドレスではログインできなくなります。"
+              ? "同意していないアカウントです（デッキ・カードはありません）。"
+              : "デッキとカードもすべて消え、元に戻せません。"
           }
           onConfirm={() => remove.mutateAsync(deleting.id)}
           onClose={() => setDeleting(undefined)}
