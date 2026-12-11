@@ -13,32 +13,6 @@
   color: var(--danger);
   font-size: var(--text-label);
 }
-.admin-invite {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-8);
-  margin-bottom: var(--space-24);
-}
-.admin-invite label {
-  display: grid;
-  gap: var(--space-4);
-  flex: 1 1 280px;
-  font-size: var(--text-label);
-  color: var(--muted);
-}
-.admin-invite input {
-  min-height: var(--size-touch-min);
-  padding: var(--space-8) var(--space-12);
-  font: inherit;
-  color: var(--fg);
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-}
-.admin-invite .admin-error {
-  flex-basis: 100%;
-}
 /* 横スクロールの枠にはしない（中の「…」メニューが切れる）。はみ出さないよう、メールアドレスの列で幅を調整する */
 .admin-table-wrap {
   background: var(--panel);

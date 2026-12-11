@@ -56,7 +56,7 @@ export function request(
   });
 }
 
-// 招待されたユーザー（GitHub と結び付け済み）を作ってログインし、そのセッションで API を呼べるようにする
+// GitHub で登録したユーザーを作ってログインし、そのセッションで API を呼べるようにする
 export async function login(consentedAt: Date | null) {
   const id = crypto.randomUUID();
   await db.insert(user).values({

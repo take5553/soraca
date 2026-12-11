@@ -1,7 +1,7 @@
-// 管理画面。ユーザーの一覧（件数まで。デッキ名やカードの中身は出さない）・招待・削除の通知・削除
+// 管理画面。ユーザーの一覧（件数まで。デッキ名やカードの中身は出さない）・削除の通知・削除
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { MessageCircleWarning, Trash, Undo2 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 // 見出しのアイコンは本体と同じ色のもの（favicon はグレーにした admin/public/favicon.svg）
 import appMark from "../../../public/favicon.svg";
 import { call } from "../../../src/web/api";
@@ -47,7 +47,7 @@ export function App() {
           />
           Soraca Admin
         </h1>
-        {/* 全体の合計（招待中のユーザーも数える） */}
+        {/* 全体の合計（同意していないユーザーも数える） */}
         {users.data && (
           <p className="caption muted">
             ユーザー {num(users.data.length)} 人・デッキ{" "}
@@ -56,7 +56,6 @@ export function App() {
           </p>
         )}
       </div>
-      <InviteForm />
       {users.isPending ? (
         <p className="muted">読み込み中…</p>
       ) : users.isError ? (
@@ -87,7 +86,7 @@ export function App() {
                   <td>{date(u.createdAt)}</td>
                   <td>
                     {u.lastActiveAt === null ? (
-                      <span className="muted">招待中</span>
+                      <span className="muted">未ログイン</span>
                     ) : (
                       date(u.lastActiveAt)
                     )}
@@ -182,38 +181,4 @@ function UserMenu({
   const shown = items.filter((item): item is MenuItem => item !== false);
   if (shown.length === 0) return null;
   return <Menu label={`${email}の操作`} items={shown} />;
-}
-
-function InviteForm() {
-  const [email, setEmail] = useState("");
-  const invite = useMutation({
-    mutationFn: (email: string) =>
-      call(client.users.$post({ json: { email } })),
-    onSuccess: () => setEmail(""),
-  });
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    invite.mutate(email);
-  };
-  return (
-    <form className="admin-invite" onSubmit={submit}>
-      <label>
-        招待するメールアドレス（GitHub の primary メールアドレス）
-        <input
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-      </label>
-      <button type="submit" className="btn primary" disabled={invite.isPending}>
-        招待する
-      </button>
-      {invite.isError && (
-        <p className="admin-error">
-          招待できませんでした: {invite.error.message}
-        </p>
-      )}
-    </form>
-  );
 }

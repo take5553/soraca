@@ -21,8 +21,6 @@ const app = new Hono<AdminEnv>()
 const api = testClient(app).api;
 
 const email = () => `${crypto.randomUUID()}@example.com`;
-const find = (address: string) =>
-  db.select().from(user).where(eq(user.email, address)).get();
 
 const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (n: number) => new Date(Date.now() - n * DAY);
@@ -79,35 +77,11 @@ const cardsOf = (id: string) =>
     .innerJoin(decks, eq(decks.id, cards.deckId))
     .where(eq(decks.userId, id));
 
-describe("招待", () => {
-  it("確認済みのユーザーを小文字のメールアドレスで作る", async () => {
-    const address = email();
-    const res = await api.users.$post({
-      json: { email: ` ${address.toUpperCase()} ` },
-    });
-    expect(res.status).toBe(201);
-    expect(await find(address)).toMatchObject({
-      name: "",
-      emailVerified: true,
-    });
-  });
-
-  it("登録済みのメールアドレスは 409、メールアドレスの形でなければ 400", async () => {
-    const address = email();
-    await api.users.$post({ json: { email: address } });
-    expect((await api.users.$post({ json: { email: address } })).status).toBe(
-      409,
-    );
-    expect((await api.users.$post({ json: { email: "x" } })).status).toBe(400);
-  });
-});
-
 describe("一覧", () => {
-  it("件数と最後に使った日時、知らせられるか・消せるかを返す。招待中の人の最後に使った日時は null", async () => {
+  it("件数と最後に使った日時、知らせられるか・消せるかを返す", async () => {
     const id = await loggedInUser();
     const notified = await loggedInUser({ deletionNotifiedAt: daysAgo(8) });
-    const address = email();
-    await api.users.$post({ json: { email: address } });
+    const unconsented = await loggedInUser({ consentedAt: null });
     const list = await (await api.users.$get()).json();
     expect(list.find((u) => u.id === id)).toMatchObject({
       decks: 1,
@@ -120,10 +94,9 @@ describe("一覧", () => {
       deletionNotifiedAt: expect.any(Number),
       deletable: true,
     });
-    expect(list.find((u) => u.email === address)).toMatchObject({
+    expect(list.find((u) => u.id === unconsented)).toMatchObject({
       decks: 0,
       cards: 0,
-      lastActiveAt: null,
       notifiable: false,
       deletable: true,
     });
@@ -131,16 +104,6 @@ describe("一覧", () => {
 });
 
 describe("同意していないアカウントの削除", () => {
-  it("一度もログインしていない招待は消せる", async () => {
-    const address = email();
-    const { id } = (await (
-      await api.users.$post({ json: { email: address } })
-    ).json()) as { id: string };
-    expect((await remove(id)).status).toBe(204);
-    expect(await find(address)).toBeUndefined();
-    expect((await remove(id)).status).toBe(404);
-  });
-
   it("ログインしたが同意していないアカウントは、すぐ消せる", async () => {
     const id = await loggedInUser({ consentedAt: null });
     expect((await remove(id)).status).toBe(204);
@@ -217,13 +180,12 @@ describe("同意したアカウントの削除", () => {
   });
 });
 
-it("P1-8 P2-2 管理画面の API は一覧・招待・削除の通知の記録とその取り消し・アカウントの削除だけ（ログインさせる口や、デッキ・カードを消す口がない）", () => {
+it("P1-8 P2-2 管理画面の API は一覧・削除の通知の記録とその取り消し・アカウントの削除だけ（ログインさせる口や、デッキ・カードを消す口がない）", () => {
   // 口を足すときは、P1-8（他人としてログインさせない）と P2-2（デッキ・カードを 1 つずつ消さない）に触れないか確かめてから、ここを直す
   // 検証のミドルウェアも 1 つの経路として並ぶので、重ねて数えない
   const routes = new Set(adminApi.routes.map((r) => `${r.method} ${r.path}`));
   expect([...routes]).toEqual([
     "GET /api/users",
-    "POST /api/users",
     "POST /api/users/:id/notice",
     "DELETE /api/users/:id/notice",
     "DELETE /api/users/:id",
