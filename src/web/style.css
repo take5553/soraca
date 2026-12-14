@@ -427,6 +427,11 @@ kbd {
 .menu-check {
   margin-left: auto;
 }
+/* 同じ操作のキー（右端） */
+.menu-key {
+  margin-left: auto;
+  padding-left: var(--space-12);
+}
 .menu-heading {
   padding: var(--space-6) var(--space-12) 0;
   font-size: var(--text-caption);
@@ -1051,15 +1056,16 @@ kbd {
   display: flex;
   gap: var(--space-4);
 }
-.tool-btn {
+.study-tools .icon-btn {
   width: var(--size-icon-button);
   height: var(--size-icon-button);
 }
-.tool-btn:hover {
+.study-tools .icon-btn:hover {
   color: var(--fg);
   background: var(--tool-hover);
 }
-.tool-btn[aria-pressed="true"] {
+.study-tools .icon-btn[aria-pressed="true"],
+.study-tools .icon-btn[aria-expanded="true"] {
   color: var(--fg);
   background: var(--tool-on);
 }

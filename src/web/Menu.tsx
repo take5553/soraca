@@ -1,6 +1,7 @@
-// 「…」ボタンで開くドロップダウン。外のクリック・Esc・項目を選ぶと閉じる。↑↓ で項目を移る
+// 「…」などのアイコンのボタンで開くドロップダウン。外のクリック・Esc・項目を選ぶと閉じる。↑↓ で項目を移る
 import { Check, Ellipsis, type LucideIcon } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type Combo, KeyCombo } from "./keys";
 
 export type MenuItem = {
   label: string;
@@ -9,14 +10,18 @@ export type MenuItem = {
   danger?: boolean;
   // あれば選択肢（menuitemradio）にして、選んでいるものに印を付ける
   checked?: boolean;
+  // あれば同じ操作のキーを右端に出す（PC だけ）
+  combo?: Combo;
 };
 
 // "separator" は区切り線、{ heading } は選択肢のまとまりの見出し
 export function Menu({
   label,
+  icon: Icon = Ellipsis,
   items,
 }: {
   label: string;
+  icon?: LucideIcon;
   items: (MenuItem | "separator" | { heading: string })[];
 }) {
   const [open, setOpen] = useState(false);
@@ -71,7 +76,7 @@ export function Menu({
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <Ellipsis size={20} />
+        <Icon size={20} />
       </button>
       {open && (
         <div className="menu-list" role="menu" aria-label={label} ref={listRef}>
@@ -100,6 +105,11 @@ export function Menu({
                 <item.icon />
                 {item.label}
                 {item.checked && <Check className="menu-check" />}
+                {item.combo && (
+                  <span className="menu-key wide-only">
+                    <KeyCombo combo={item.combo} />
+                  </span>
+                )}
               </button>
             ),
           )}

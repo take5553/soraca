@@ -1,5 +1,5 @@
 // 学習（/decks/:id/study）。表 → 裏 → 次の表 … → 「終了！」と進む
-import { ArrowLeft, Check, ChevronLeft, Pencil } from "lucide-react";
+import { ArrowLeft, Check, ChevronLeft, Pencil, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
@@ -7,6 +7,7 @@ import { isNotFound } from "./api";
 import { CardDialog } from "./CardDialog";
 import { actionFor, comboText, hasModifier, KeyCombo, loadKeys } from "./keys";
 import { LoadError, Loading } from "./Loading";
+import { Menu } from "./Menu";
 import { useDeck, useSetLearned } from "./queries";
 import { loadPrefs, studyQueue } from "./study";
 import { UnsentButton } from "./Unsent";
@@ -21,7 +22,8 @@ export function StudyPage() {
   const [queue, setQueue] = useState<string[] | null>(null);
   // i: 何枚目か（全部の枚数と同じなら「終了！」）、revealed: 裏を表示中
   const [pos, setPos] = useState({ i: 0, revealed: false });
-  const [editing, setEditing] = useState(false);
+  // 開いているモーダル。追加したカードは queue に入らないので、この学習では出ない
+  const [modal, setModal] = useState<"edit" | "add" | null>(null);
   // 書き出しパッドの開閉。学習を終えるまで保つ（保存はしない）
   const [padOpen, setPadOpen] = useState(false);
   const padRef = useRef<HTMLTextAreaElement>(null);
@@ -44,6 +46,11 @@ export function StudyPage() {
   function forward() {
     if (done) return navigate(deckPath);
     setPos(revealed ? { i: i + 1, revealed: false } : { i, revealed: true });
+  }
+
+  // メニューを閉じるためのクリックでは進まない（閉じるのは Menu.tsx）
+  function clickFace() {
+    if (!document.querySelector("[role=menu]")) forward();
   }
 
   // 進んだ道を逆にたどる: 「終了！」→ 最後のカードの裏 → 表 → 前のカードの裏 …
@@ -70,16 +77,16 @@ export function StudyPage() {
   }
 
   function edit() {
-    if (card) setEditing(true);
+    if (card) setModal("edit");
   }
 
   // キー操作（初期値は ⌘/Ctrl + Enter = 進む、+ Shift + Enter = 戻る、+ Shift + Space = 暗記済みの
-  // 切り替え、+ K = 書き出しパッドの開閉、+ E = 編集。keys.tsx）。読み込み中・モーダル（編集・未送信の一覧）を開いている間は効かない。
+  // 切り替え、+ K = 書き出しパッドの開閉、+ E = 編集。keys.tsx）。読み込み中・モーダル（編集・追加・未送信の一覧）やメニューを開いている間は効かない。
   // 入力欄（書き出しパッド）では、文字の入力とぶつからない Ctrl・⌘・Alt つきの割り当てだけ効く
   useEffect(() => {
     if (!n) return;
     const onKey = (e: KeyboardEvent) => {
-      if (document.querySelector("dialog[open]")) return;
+      if (document.querySelector("dialog[open], [role=menu]")) return;
       const action = actionFor(keys, e);
       if (!action) return;
       const typing = (e.target as Element).closest?.("input, textarea, select");
@@ -129,7 +136,7 @@ export function StudyPage() {
             <span className="study-tools">
               <button
                 type="button"
-                className="icon-btn tool-btn"
+                className="icon-btn"
                 aria-label="書き出しパッド"
                 title={`書き出しパッド（${comboText(keys.togglePad)}）`}
                 aria-pressed={padOpen}
@@ -137,15 +144,23 @@ export function StudyPage() {
               >
                 <WritingPadIcon size={20} />
               </button>
-              <button
-                type="button"
-                className="icon-btn tool-btn"
-                aria-label="このカードを編集"
-                title={`編集（${comboText(keys.edit)}）`}
-                onClick={edit}
-              >
-                <Pencil size={20} />
-              </button>
+              <Menu
+                label="カードの編集・追加"
+                icon={Pencil}
+                items={[
+                  {
+                    label: "このカードを編集",
+                    icon: Pencil,
+                    onSelect: edit,
+                    combo: keys.edit,
+                  },
+                  {
+                    label: "新規作成",
+                    icon: Plus,
+                    onSelect: () => setModal("add"),
+                  },
+                ]}
+              />
             </span>
           )}
           <span className="pct" aria-hidden="true">
@@ -179,7 +194,7 @@ export function StudyPage() {
         {/* カードの領域だけをスクロールさせる */}
         <div className="face-area">
           {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: キー操作は document で受ける */}
-          <div className="face" onClick={forward}>
+          <div className="face" onClick={clickFace}>
             <div className="face-text" aria-live="polite">
               {card ? (revealed ? card.back : card.front) : "終了！"}
             </div>
@@ -221,8 +236,11 @@ export function StudyPage() {
           </span>
         </button>
       </div>
-      {editing && card && (
-        <CardDialog deckId={id} card={card} onClose={() => setEditing(false)} />
+      {modal === "edit" && card && (
+        <CardDialog deckId={id} card={card} onClose={() => setModal(null)} />
+      )}
+      {modal === "add" && (
+        <CardDialog deckId={id} onClose={() => setModal(null)} />
       )}
     </main>
   );
