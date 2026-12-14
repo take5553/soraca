@@ -1199,9 +1199,14 @@ kbd {
   border: 2px solid var(--border);
   border-radius: var(--radius-full);
   cursor: pointer;
+  /* カードや暗記済みの表示が変わること自体が反応なので、スマホのタップハイライトは消す */
+  -webkit-tap-highlight-color: transparent;
 }
-.pill:hover {
-  filter: brightness(0.97);
+/* タッチ端末ではタップの後も :hover が残るので、マウスのときだけ色を変える */
+@media (hover: hover) {
+  .pill:hover {
+    filter: brightness(0.97);
+  }
 }
 .pill:disabled {
   opacity: 0.4;
