@@ -6,8 +6,9 @@ import { AppMark } from "./AppMark";
 
 // 運営者の名前と問い合わせ先。どちらのページにも出す
 export const OPERATOR = "take5553";
-// TODO: 問い合わせの Google フォームの URL を入れる（入れるまでデプロイしない）
-export const CONTACT_FORM_URL = "https://forms.gle/REPLACE_ME";
+// 問い合わせの Google フォーム
+export const CONTACT_FORM_URL =
+  "https://docs.google.com/forms/d/e/1FAIpQLSdlFnRdxgedHfDEk2GiNPHWCcmKFNIoFIMU13zNhy1Qi_lRFQ/viewform";
 
 export function LegalPage({
   title,
