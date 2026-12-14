@@ -1,13 +1,18 @@
 // 利用規約（/terms。ADR 0022）。同意画面（SignUpPage.tsx）の注意事項と食い違わないようにする。
 // 運営者がアカウントを消す条件は docs/guarantees.md の P2 と合わせる
 import { Link } from "react-router";
-import { ContactLink, LegalPage, OPERATOR } from "./LegalPage";
+import {
+  ContactLink,
+  LegalPage,
+  OPERATOR,
+  OPERATOR_DEFINED,
+} from "./LegalPage";
 
 export function TermsPage() {
   return (
     <LegalPage title="利用規約" enacted="2026年12月14日">
       <p>
-        この規約は、{OPERATOR}（以下「運営者」）が提供する
+        この規約は、{OPERATOR_DEFINED}が提供する
         Soraca（以下「本サービス」）の利用の条件を定めるものです。本サービスを使う方（以下「利用者」）は、この規約と
         <Link to="/privacy">プライバシーポリシー</Link>
         に同意したうえで本サービスを使うものとします。
@@ -99,7 +104,7 @@ export function TermsPage() {
 
       <h2>お問い合わせ</h2>
       <p>
-        運営者: {OPERATOR}
+        運営: {OPERATOR}
         <br />
         お問い合わせ: <ContactLink />
       </p>

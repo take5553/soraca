@@ -1,14 +1,19 @@
 // プライバシーポリシー（/privacy。ADR 0022）。書いてあることは、実際に保存・処理しているものと合わせる。
 // 保存するものを変えたら（src/server/auth.ts・src/server/db/・localStorage など）、ここも直す
 import { Link } from "react-router";
-import { ContactLink, LegalPage, OPERATOR } from "./LegalPage";
+import {
+  ContactLink,
+  LegalPage,
+  OPERATOR,
+  OPERATOR_DEFINED,
+} from "./LegalPage";
 
 export function PrivacyPage() {
   return (
     <LegalPage title="プライバシーポリシー" enacted="2026年12月14日">
       <p>
-        Soraca（以下「本サービス」）の運営者 {OPERATOR}
-        （以下「運営者」）は、本サービスの利用者の情報を次のとおり取り扱います。
+        {OPERATOR_DEFINED}
+        は、Soraca（以下「本サービス」）の利用者の情報を次のとおり取り扱います。
       </p>
 
       <h2>1. 取得して保存する情報</h2>
@@ -115,7 +120,7 @@ export function PrivacyPage() {
 
       <h2>10. お問い合わせ</h2>
       <p>
-        運営者: {OPERATOR}
+        運営: {OPERATOR}
         <br />
         お問い合わせ: <ContactLink />
       </p>
