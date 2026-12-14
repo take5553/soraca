@@ -65,6 +65,22 @@ describe("ログインで保存しないもの", () => {
       scope: null,
     });
   });
+  it("セッションに IP アドレスとブラウザの種類（User-Agent）を保存しない", async () => {
+    const ctx = await auth.$context;
+    const { user } = await ctx.internalAdapter.createOAuthUser(
+      { name: "", email: "ip@example.com", emailVerified: true },
+      { providerId: "github", accountId: "321" },
+    );
+    const { token } = await ctx.internalAdapter.createSession(user.id, false, {
+      ipAddress: "203.0.113.1",
+      userAgent: "Mozilla/5.0",
+    });
+    const [s] = await db
+      .select()
+      .from(schema.session)
+      .where(eq(schema.session.token, token));
+    expect(s).toMatchObject({ ipAddress: null, userAgent: null });
+  });
 });
 
 describe("最後に使った日時", () => {

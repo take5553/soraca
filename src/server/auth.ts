@@ -43,8 +43,14 @@ export function createAuth(db: Db, config: AuthConfig) {
       // 最後に使った日時（ADR 0017）。長く使われていないアカウントの削除（管理画面）は、これで決める。
       // セッションはログインで作られ、使っている間は延長（updateAge の既定で 1 日に 1 回）で更新されるので、
       // ログインし直さずに使い続けている人も記録できる
+      // IP アドレスとブラウザの種類（User-Agent）は使わないので、セッションにも保存しない（プライバシーポリシー）
       session: {
-        create: { after: (session) => touch(db, session.userId) },
+        create: {
+          before: async (session) => ({
+            data: { ...session, ipAddress: undefined, userAgent: undefined },
+          }),
+          after: (session) => touch(db, session.userId),
+        },
         update: { after: (session) => touch(db, session.userId) },
       },
       account: {
