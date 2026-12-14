@@ -1,12 +1,12 @@
 // 学習の設定のモーダル。「開始」したときの設定を覚えて学習画面へ。
 // 設定は前回のものを覚えているので、開いたら「開始」にフォーカスを置き Enter ですぐ始められるようにする
 import { Play } from "lucide-react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Modal, ModalFooter, submitOnModEnter } from "./Modal";
 import type { Deck } from "./queries";
 import { RadioCards } from "./RadioCards";
-import { inScope, loadPrefs, savePrefs } from "./study";
+import { loadPrefs, savePrefs, studyCount } from "./study";
 
 export function StudyDialog({
   deck,
@@ -16,8 +16,12 @@ export function StudyDialog({
   onClose: () => void;
 }) {
   const navigate = useNavigate();
-  const [prefs, setPrefs] = useState(loadPrefs);
-  const count = inScope(deck.cards, prefs).length;
+  const [saved, setPrefs] = useState(loadPrefs);
+  // 枚数は入力中の文字のまま持つ（空欄は Number で 0 = すべて）
+  const [limit, setLimit] = useState(saved.limit ? String(saved.limit) : "");
+  const prefs = { ...saved, limit: Number(limit) };
+  const count = studyCount(deck.cards, prefs);
+  const limitId = useId();
   const startRef = useRef<HTMLButtonElement>(null);
   // Modal（子）の effect で開いたあとに動く（開くと最初の入力欄にフォーカスが移るため）
   useEffect(() => startRef.current?.focus(), []);
@@ -51,6 +55,24 @@ export function StudyDialog({
           ]}
           onChange={(order) => setPrefs({ ...prefs, order })}
         />
+        <div className="field">
+          <label htmlFor={limitId}>出題枚数</label>
+          <input
+            id={limitId}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            step={1}
+            autoComplete="off"
+            placeholder="すべて"
+            aria-describedby={`${limitId}-note`}
+            value={limit}
+            onChange={(e) => setLimit(e.target.value)}
+          />
+          <p id={`${limitId}-note`} className="caption muted">
+            空欄か 0 なら、出題範囲のカードをすべて出題します。
+          </p>
+        </div>
         <p className="study-count" aria-live="polite">
           <span className="muted">出題するカード</span>
           {count ? (
