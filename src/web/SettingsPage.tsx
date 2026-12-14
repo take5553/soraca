@@ -8,6 +8,7 @@ import { authClient } from "./auth";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { useIsGuest } from "./guest";
 import { KeysSettings } from "./KeysSettings";
+import { LegalLinks } from "./LegalPage";
 import { RadioCards } from "./RadioCards";
 import { useTheme } from "./theme";
 
@@ -83,6 +84,7 @@ export function SettingsPage() {
           </Section>
         )}
       </div>
+      <LegalLinks />
 
       {deleting && email && (
         <DeleteAccountDialog email={email} onClose={() => setDeleting(false)} />

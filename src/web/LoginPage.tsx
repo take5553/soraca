@@ -4,6 +4,7 @@ import { LoaderCircle, UserRound } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { authClient } from "./auth";
+import { LegalLinks } from "./LegalPage";
 import { LoginPanel } from "./LoginPanel";
 
 export function LoginPage() {
@@ -50,6 +51,7 @@ export function LoginPage() {
           ログインなしでサンプルのデッキを試せます。データはタブを閉じると消えます。
         </p>
       </div>
+      <LegalLinks />
     </LoginPanel>
   );
 }

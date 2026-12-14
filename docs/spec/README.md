@@ -9,6 +9,7 @@
 | [study.md](study.md) | 出題設定・学習セッション・キー操作 | `src/web/StudyDialog.tsx`, `src/web/StudyPage.tsx`, `src/web/study.ts` |
 | [data.md](data.md) | ログイン・保存先・API・バックアップ／復元 | `src/server/`, `src/shared/schema.ts`, `src/web/backup.ts` |
 | [settings.md](settings.md) | 設定画面（メールアドレス・テーマ・キー操作・アカウントの削除） | `src/web/SettingsPage.tsx` |
+| [legal.md](legal.md) | 利用規約・プライバシーポリシー | `src/web/TermsPage.tsx`, `src/web/PrivacyPage.tsx` |
 | [admin.md](admin.md) | 管理画面（別の Worker。ユーザーの一覧・削除の通知・削除） | `admin/` |
 
 ## 画面とルーティング
@@ -25,10 +26,12 @@ URL のパスで画面を切り替える（React Router。`src/web/App.tsx`）�
 | `/decks/<id>` | カード管理 | [cards.md](cards.md) |
 | `/decks/<id>/study` | 学習 | [study.md](study.md) |
 | `/settings` | 設定 | [settings.md](settings.md) |
+| `/terms` | 利用規約 | [legal.md](legal.md) |
+| `/privacy` | プライバシーポリシー | [legal.md](legal.md) |
 
-- `/`・`/login`・`/guest` はログインなしで開ける（`/login`・`/guest` はログイン済みなら `/decks` へ移す）。`/signup` はログインして同意する前だけ開け、その間はほかのパスも `/signup` へ移す。それ以外のパスはログインもゲスト（[data.md](data.md) の「ゲスト」）もしていなければ `/login` へ移す。
+- `/terms`・`/privacy` はログインしていてもいなくても開ける。`/`・`/login`・`/guest` はログインなしで開ける（`/login`・`/guest` はログイン済みなら `/decks` へ移す）。`/signup` はログインして同意する前だけ開け、その間はほかのパスも `/signup` へ移す。それ以外のパスはログインもゲスト（[data.md](data.md) の「ゲスト」）もしていなければ `/login` へ移す。
 - 不明なパスや存在しない（自分のものでない）デッキ ID は `/decks` に戻す。
-- トップページ（`src/web/LandingPage.tsx`・`LandingPage.css`）の構成：ヘッダー（ページ内リンク「特長」「使いみち」「使い方」はスマホでは隠す）・ファーストビュー（学習画面の見本。PC は画面とスマホを重ね、幅 960px 以下はスマホだけ）・特長・使いみち・使い方・最後の呼びかけ・フッター（© 2026 HAI Technology）。「はじめる」は `/decks` へ（ログインしていなければそこから `/login` へ）。ファーストビューに「ゲストで試す」（`/guest` へ）。ログインの状態は確かめないので、すぐに出る。
+- トップページ（`src/web/LandingPage.tsx`・`LandingPage.css`）の構成：ヘッダー（ページ内リンク「特長」「使いみち」「使い方」はスマホでは隠す）・ファーストビュー（学習画面の見本。PC は画面とスマホを重ね、幅 960px 以下はスマホだけ）・特長・使いみち・使い方・最後の呼びかけ・フッター（アプリ名・「利用規約」「プライバシーポリシー」へのリンク・© 2026 HAI Technology）。「はじめる」は `/decks` へ（ログインしていなければそこから `/login` へ）。ファーストビューに「ゲストで試す」（`/guest` へ）。ログインの状態は確かめないので、すぐに出る。
 - URL を LINE・Slack・Notion などに貼ったときのプレビュー（OGP）は `index.html` の meta タグで出す。画像は `public/og.png`（1200×630。左にアイコンと「Soraca」、「カードだけを、静かにめくる。」、「シンプルな暗記カードの Web アプリ」。右に学習画面のスマホの見本）。SPA なので、どのパスの URL でも同じプレビューになる。
 
 ## 見た目

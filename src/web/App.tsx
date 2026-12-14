@@ -9,9 +9,11 @@ import { endGuest, startGuest, useIsGuest } from "./guest";
 import { LandingPage } from "./LandingPage";
 import { Loading } from "./Loading";
 import { LoginPage } from "./LoginPage";
+import { PrivacyPage } from "./PrivacyPage";
 import { SettingsPage } from "./SettingsPage";
 import { SignUpPage } from "./SignUpPage";
 import { StudyPage } from "./StudyPage";
+import { TermsPage } from "./TermsPage";
 import { UnsentProvider } from "./Unsent";
 
 // トップ（LP）とログイン画面はログインなしで開ける。同意画面はログインして同意する前だけ。
@@ -20,6 +22,9 @@ export function App() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      {/* 規約はログインしていてもいなくても開ける（ADR 0022） */}
+      <Route path="/terms" element={<TermsPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
       <Route element={<LoggedOutOnly />}>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/guest" element={<StartGuest />} />

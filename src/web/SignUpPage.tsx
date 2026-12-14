@@ -2,6 +2,7 @@
 // 同意したら日時を入れてデッキ一覧へ、同意しなければユーザーを消してログイン画面へ（src/server/consent.ts）
 import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router";
 import { call, client } from "./api";
 import { authClient } from "./auth";
 import { LoginPanel } from "./LoginPanel";
@@ -70,6 +71,17 @@ export function SignUpPage() {
             同意しない場合は、このアカウントを削除し（メールアドレスなども残しません）、ログイン画面に戻ります。
           </li>
         </ul>
+        <p className="consent-terms">
+          「同意してはじめる」を押すと、上のことを含む
+          <Link to="/terms" target="_blank" rel="noreferrer">
+            利用規約
+          </Link>
+          と
+          <Link to="/privacy" target="_blank" rel="noreferrer">
+            プライバシーポリシー
+          </Link>
+          に同意したものとします。
+        </p>
         <div className="consent-actions">
           <button
             type="button"

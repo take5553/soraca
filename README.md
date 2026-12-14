@@ -90,7 +90,7 @@ OAuth クライアントは本番用と localhost 用を分けます（ADR 0021�
    - 承認済みのリダイレクト URI: `http://localhost:5173/api/auth/callback/google`
 4. 表示されたクライアント ID を `.dev.vars` の `GOOGLE_CLIENT_ID` に、クライアント シークレットを `GOOGLE_CLIENT_SECRET` に入れる
 
-本番用は同じ手順で、生成元とリダイレクト URI を本番の URL にしたクライアントを作り、`npx wrangler secret put GOOGLE_CLIENT_ID`・`npx wrangler secret put GOOGLE_CLIENT_SECRET` で入れます。誰でもログインできるよう、「対象」で公開ステータスを「本番環境」にします（使うスコープは `openid`・`email`・`profile` だけなので、審査は要りません）。
+本番用は同じ手順で、生成元とリダイレクト URI を本番の URL にしたクライアントを作り、`npx wrangler secret put GOOGLE_CLIENT_ID`・`npx wrangler secret put GOOGLE_CLIENT_SECRET` で入れます。ブランディングの画面に、アプリのホームページ（本番の URL）・プライバシーポリシー（`/privacy`）・利用規約（`/terms`）の URL を入れます。誰でもログインできるよう、「対象」で公開ステータスを「本番環境」にします（使うスコープは `openid`・`email`・`profile` だけなので、審査は要りません）。
 
 ### 構成
 
