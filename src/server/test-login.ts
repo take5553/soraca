@@ -14,6 +14,7 @@ const auth = createAuth(db, {
   secret,
   baseURL: "http://localhost",
   github: { clientId: "id", clientSecret: "secret" },
+  google: { clientId: "id", clientSecret: "secret" },
 });
 const app = new Hono<AppEnv>()
   .use(async (c, next) => {

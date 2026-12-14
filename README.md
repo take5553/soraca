@@ -1,10 +1,10 @@
 # Soraca
 
-個人用のシンプルな暗記カード Web アプリ。React ＋ Cloudflare（Workers・D1）で動き、GitHub でログインして使います（[ADR 0005](docs/adr/0005-react-cloudflare.md)）。データはユーザーごとに D1 に保存します。
+個人用のシンプルな暗記カード Web アプリ。React ＋ Cloudflare（Workers・D1）で動き、Google か GitHub でログインして使います（[ADR 0005](docs/adr/0005-react-cloudflare.md)・[ADR 0021](docs/adr/0021-google-login.md)）。データはユーザーごとに D1 に保存します。
 
 ## 使い方
 
-1. GitHub でログインする（誰でも登録できる）。初めてのときは、保存する情報と注意事項を読んで同意すると使いはじめられる
+1. Google か GitHub でログインする（誰でも登録できる。同じメールアドレスなら、どちらでログインしても同じアカウントになる）。初めてのときは、保存する情報と注意事項を読んで同意すると使いはじめられる
 2. 「＋ デッキを作る」でデッキを作る
 3. デッキ名をクリックし、「＋ カードを追加」でカードを追加（「連続作成」をオンにすると続けて追加できる）
 4. デッキの画面の「▶ 学習を始める」で出題 → カードをクリックで答えを表示 → もう一度クリックで次へ。暗記できたら右下の「暗記済み」を押す。左下の「戻る」で裏 → 表 → 前のカードの裏…と戻れる。全部見終えると「終了！」が出て、クリックでデッキの画面に戻る（途中でも左上の「中断」で戻れる）
@@ -31,7 +31,7 @@
 
 ```sh
 make setup    # 初回のみ（依存パッケージと pre-commit フックを入れる）
-cp .dev.vars.example .dev.vars   # 初回のみ。値の入れ方は下の「GitHub ログインの準備」
+cp .dev.vars.example .dev.vars   # 初回のみ。値の入れ方は下の「GitHub ログインの準備」「Google ログインの準備」
 make dev      # → http://localhost:5173（Worker と D1 もローカルで動く。D1 の中身は .wrangler/ に入る）
 make test     # テスト（Vitest。API は Workers の実行環境、画面は jsdom で動く）
 make lint     # Biome と型チェック（tsc -b）
@@ -76,6 +76,21 @@ OAuth App は本番用と localhost 用を分けます（ADR 0005）。localhost
 4. Generate a new client secret で作った値を `GITHUB_CLIENT_SECRET` に入れる（一度しか表示されない）
 5. `BETTER_AUTH_SECRET` に `openssl rand -base64 32` の出力を入れる
 `.dev.vars` を変えたら `make dev` を起動し直します。
+
+### Google ログインの準備（localhost 用）
+
+OAuth クライアントは本番用と localhost 用を分けます（ADR 0021）。Google Cloud のコンソールの表示は変わることがあるので、公式ドキュメントと見比べてください。
+
+1. Google Cloud のコンソール（https://console.cloud.google.com/）でプロジェクトを作る（または選ぶ）
+2. 「Google Auth Platform」を開き、初めてならブランディング（アプリ名・サポートのメールアドレス）と対象（「外部」）を設定する。「テスト」の間は、対象の画面で足したテストユーザーしかログインできないので、自分の Google アカウントを足す
+3. 「クライアント」→「クライアントを作成」で、次のように入れて作成する
+   - アプリケーションの種類: ウェブ アプリケーション
+   - 名前: `Soraca (localhost)` など
+   - 承認済みの JavaScript 生成元: `http://localhost:5173`
+   - 承認済みのリダイレクト URI: `http://localhost:5173/api/auth/callback/google`
+4. 表示されたクライアント ID を `.dev.vars` の `GOOGLE_CLIENT_ID` に、クライアント シークレットを `GOOGLE_CLIENT_SECRET` に入れる
+
+本番用は同じ手順で、生成元とリダイレクト URI を本番の URL にしたクライアントを作り、`npx wrangler secret put GOOGLE_CLIENT_ID`・`npx wrangler secret put GOOGLE_CLIENT_SECRET` で入れます。ブランディングの画面に、アプリのホームページ（本番の URL）・プライバシーポリシー（`/privacy`）・利用規約（`/terms`）の URL を入れます。誰でもログインできるよう、「対象」で公開ステータスを「本番環境」にします（使うスコープは `openid`・`email`・`profile` だけなので、審査は要りません）。
 
 ### 構成
 

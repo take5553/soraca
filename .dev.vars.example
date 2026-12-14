@@ -5,3 +5,6 @@ BETTER_AUTH_URL=http://localhost:5173
 # localhost 用の GitHub OAuth App の値（README の「GitHub ログインの準備」参照）
 GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
+# localhost 用の Google の OAuth クライアントの値（README の「Google ログインの準備」参照）
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
