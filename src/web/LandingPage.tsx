@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { AppMark } from "./AppMark";
 import { defaultKeys, KeyCombo } from "./keys";
-import { LegalLinks, OPERATOR } from "./LegalPage";
+import { LegalLinks } from "./LegalPage";
 import "./LandingPage.css";
 
 const features: {
@@ -205,7 +205,7 @@ export function LandingPage() {
         <div className="lp-inner lp-footer-inner">
           <span>Soraca</span>
           <LegalLinks />
-          <small>© 2026 HAI Technology（運営者：{OPERATOR}）</small>
+          <small>© 2026 HAI Technology</small>
         </div>
       </footer>
     </div>
