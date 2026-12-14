@@ -1,7 +1,7 @@
-// ログイン画面（/login）。パネル（LoginPanel.tsx）に「GitHub でログイン」、区切り線の下に「ゲストで試す」を置く。
+// ログイン画面（/login）。パネル（LoginPanel.tsx）に「Google でログイン」「GitHub でログイン」、区切り線の下に「ゲストで試す」を置く。
 // 初めての人は、ログインした後に同意画面（/signup。SignUpPage.tsx）へ移る（App.tsx）
 import { LoaderCircle, UserRound } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { authClient } from "./auth";
 import { LoginPanel } from "./LoginPanel";
@@ -11,7 +11,23 @@ export function LoginPage() {
   const [error, setError] = useState(() =>
     new URLSearchParams(location.search).get("error"),
   );
-  const { pending, signIn } = useGitHubSignIn(setError);
+  const { pending, signIn } = useSocialSignIn(setError);
+
+  const button = (provider: Provider, label: string, logo: ReactNode) => (
+    <button
+      type="button"
+      className="btn login-btn social-btn"
+      onClick={() => {
+        setError(null);
+        signIn(provider);
+      }}
+      disabled={pending !== null}
+      aria-busy={pending === provider}
+    >
+      {pending === provider ? <LoaderCircle className="spin" /> : logo}
+      {label}
+    </button>
+  );
 
   return (
     <LoginPanel>
@@ -20,19 +36,10 @@ export function LoginPage() {
           ログインに失敗しました（{error}）。
         </p>
       )}
-      <button
-        type="button"
-        className="btn login-btn github-btn"
-        onClick={() => {
-          setError(null);
-          signIn();
-        }}
-        disabled={pending}
-        aria-busy={pending}
-      >
-        {pending ? <LoaderCircle className="spin" /> : <GitHubMark />}
-        GitHub でログイン
-      </button>
+      <div className="login-providers">
+        {button("google", "Google でログイン", <GoogleMark />)}
+        {button("github", "GitHub でログイン", <GitHubMark />)}
+      </div>
       <hr className="login-sep" />
       <div className="login-guest">
         <Link className="btn login-btn" to="/guest">
@@ -47,37 +54,63 @@ export function LoginPage() {
   );
 }
 
-// ログインに失敗すると Better Auth が /login?error=… へ戻す。GitHub へ移る前に失敗したら onError に渡す
-function useGitHubSignIn(onError: (message: string) => void) {
-  // GitHub へ移るまでの間、ボタンにスピナーを出す
-  const [pending, setPending] = useState(false);
+type Provider = "github" | "google";
 
-  // GitHub の画面から「戻る」で bfcache から復元されたら、スピナーを消す
+// ログインに失敗すると Better Auth が /login?error=… へ戻す。GitHub・Google へ移る前に失敗したら onError に渡す
+function useSocialSignIn(onError: (message: string) => void) {
+  // GitHub・Google へ移るまでの間、押したボタンにスピナーを出し、どのボタンも押せなくする
+  const [pending, setPending] = useState<Provider | null>(null);
+
+  // GitHub・Google の画面から「戻る」で bfcache から復元されたら、スピナーを消す
   useEffect(() => {
     const onPageShow = (e: PageTransitionEvent) => {
-      if (e.persisted) setPending(false);
+      if (e.persisted) setPending(null);
     };
     addEventListener("pageshow", onPageShow);
     return () => removeEventListener("pageshow", onPageShow);
   }, []);
 
-  async function signIn() {
-    setPending(true);
-    // 成功すると GitHub へ移るので、スピナーを消すのは失敗したときだけ
+  async function signIn(provider: Provider) {
+    setPending(provider);
+    // 成功すると GitHub・Google へ移るので、スピナーを消すのは失敗したときだけ
     try {
       const { error } = await authClient.signIn.social({
-        provider: "github",
+        provider,
         callbackURL: "/decks",
         errorCallbackURL: "/login",
       });
       if (error) throw new Error(error.message ?? error.statusText);
     } catch (e) {
-      setPending(false);
+      setPending(null);
       onError((e as Error).message);
     }
   }
 
   return { pending, signIn };
+}
+
+// Google のロゴ（Google のログインボタンのガイドラインにある「G」。lucide にはブランドのアイコンがない）
+function GoogleMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+      <path
+        fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+      />
+      <path
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+      />
+    </svg>
+  );
 }
 
 // GitHub のロゴ（Octicons の mark-github-16。lucide にはブランドのアイコンがない）

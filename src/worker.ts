@@ -20,6 +20,10 @@ worker.use(async (c, next) => {
         clientId: c.env.GITHUB_CLIENT_ID,
         clientSecret: c.env.GITHUB_CLIENT_SECRET,
       },
+      google: {
+        clientId: c.env.GOOGLE_CLIENT_ID,
+        clientSecret: c.env.GOOGLE_CLIENT_SECRET,
+      },
     }),
   );
   await next();

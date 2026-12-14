@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAuth } from "./auth";
 import * as schema from "./db/auth-schema";
 import { cards, decks } from "./db/schema";
@@ -11,6 +11,7 @@ const auth = createAuth(db, {
   secret: "test-secret-test-secret-test-secret",
   baseURL: "http://localhost",
   github: { clientId: "id", clientSecret: "secret" },
+  google: { clientId: "id", clientSecret: "secret" },
 });
 
 describe("ログインで保存しないもの", () => {
@@ -126,6 +127,104 @@ describe("アカウントの削除", () => {
     expect(
       await db.select().from(cards).where(eq(cards.deckId, deck.id)),
     ).toEqual([]);
+  });
+});
+
+describe("ログイン方法の結び付け（ADR 0021）", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // Google でログインする（ログイン画面から Google へ移り、Google から戻ってくるところまで）。
+  // Google のトークンの口だけ差し替え、渡した内容の ID トークンを返す
+  async function loginWithGoogle(claims: Record<string, unknown>) {
+    const start = await auth.handler(
+      new Request("http://localhost/api/auth/sign-in/social", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ provider: "google", callbackURL: "/decks" }),
+      }),
+    );
+    const { url } = (await start.json()) as { url: string };
+    const state = new URL(url).searchParams.get("state");
+    const cookie = start.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0])
+      .join("; ");
+
+    const encode = (v: unknown) =>
+      btoa(JSON.stringify(v))
+        .replace(/=+$/, "")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_");
+    const idToken = `${encode({ alg: "none" })}.${encode({ iss: "https://accounts.google.com", aud: "id", ...claims })}.`;
+    const realFetch = fetch;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input instanceof Request ? input.url : input).startsWith(
+        "https://oauth2.googleapis.com/token",
+      )
+        ? Promise.resolve(
+            Response.json({
+              access_token: "access",
+              id_token: idToken,
+              token_type: "Bearer",
+              expires_in: 3600,
+            }),
+          )
+        : realFetch(input, init),
+    );
+
+    const res = await auth.handler(
+      new Request(
+        `http://localhost/api/auth/callback/google?code=code&state=${state}`,
+        { headers: { cookie } },
+      ),
+    );
+    return res.headers.get("location") ?? "";
+  }
+
+  async function githubUser(email: string) {
+    const ctx = await auth.$context;
+    const { user } = await ctx.internalAdapter.createOAuthUser(
+      { name: "", email, emailVerified: true },
+      { providerId: "github", accountId: crypto.randomUUID() },
+    );
+    return user;
+  }
+  const accountsOf = (userId: string) =>
+    db
+      .select({ providerId: schema.account.providerId })
+      .from(schema.account)
+      .where(eq(schema.account.userId, userId));
+  const usersWith = (email: string) =>
+    db.select().from(schema.user).where(eq(schema.user.email, email));
+
+  it("P1-9 GitHub で登録した人が、確認済みの同じメールアドレスの Google でログインすると、同じユーザーになる", async () => {
+    const user = await githubUser("same@example.com");
+
+    const location = await loginWithGoogle({
+      sub: "google-1",
+      email: "same@example.com",
+      email_verified: true,
+    });
+
+    expect(location).toBe("/decks");
+    expect(await usersWith("same@example.com")).toHaveLength(1);
+    expect((await accountsOf(user.id)).map((a) => a.providerId).sort()).toEqual(
+      ["github", "google"],
+    );
+  });
+
+  it("P1-9 Google のメールアドレスが確認済みでなければ結び付けず、ユーザーも作らない", async () => {
+    const user = await githubUser("unverified@example.com");
+
+    const location = await loginWithGoogle({
+      sub: "google-2",
+      email: "unverified@example.com",
+      email_verified: false,
+    });
+
+    expect(location).toContain("error=account_not_linked");
+    expect(await usersWith("unverified@example.com")).toHaveLength(1);
+    expect(await accountsOf(user.id)).toEqual([{ providerId: "github" }]);
   });
 });
 

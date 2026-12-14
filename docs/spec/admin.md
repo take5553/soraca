@@ -30,4 +30,4 @@
 | `DELETE /api/users/:id/notice` | 削除を知らせた日時を消す（204）。いなければ 404 |
 | `DELETE /api/users/:id` | アカウントの削除（204）。デッキ・カード・ログイン方法・セッションも cascade で消える。消せるのは、同意していないアカウントか、知らせてから 1 週間以上たったアカウントだけ。ほかは 409、いなければ 404 |
 
-ユーザーを作る口はない（本体で GitHub でログインしたときに作られる）。口はこの 4 つだけ（`admin/src/server/users.test.ts` で固定）。消せる・知らせられる条件は [ADR 0019](../adr/0019-alpha-account-deletion.md)、知らせ方は [ADR 0020](../adr/0020-open-signup.md)。
+ユーザーを作る口はない（本体で GitHub か Google でログインしたときに作られる）。口はこの 4 つだけ（`admin/src/server/users.test.ts` で固定）。消せる・知らせられる条件は [ADR 0019](../adr/0019-alpha-account-deletion.md)、知らせ方は [ADR 0020](../adr/0020-open-signup.md)。

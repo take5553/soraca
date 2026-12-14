@@ -251,9 +251,14 @@ kbd {
   color: var(--danger);
   text-align: center;
 }
-/* 「GitHub でログイン」と「ゲストで試す」は同じ幅にする */
+/* 「Google でログイン」「GitHub でログイン」と「ゲストで試す」は同じ幅にする */
 .btn.login-btn {
   min-width: var(--size-button-min);
+}
+/* ログインの方法のボタンは縦に並べ、幅を長いほうにそろえる */
+.login-providers {
+  display: grid;
+  gap: var(--space-12);
 }
 /* ログインの方法と「ゲストで試す」の区切り。パネルの間隔（24px）に上下 8px ずつ足す */
 .login-sep {
@@ -271,14 +276,14 @@ kbd {
 .login-guest p {
   margin: 0;
 }
-/* ダークテーマでも白地にする */
-.btn.github-btn {
+/* ログインの方法のボタンは、ダークテーマでも白地にする（ロゴを各社のガイドラインどおりの色で見せるため） */
+.btn.social-btn {
   color: #1f2328;
   background: #ffffff;
   border-color: #d1d9e0;
 }
 /* 移動中は薄くせず、スピナーを見せる */
-.btn.github-btn[aria-busy="true"] {
+.btn.social-btn[aria-busy="true"] {
   opacity: 1;
 }
 .spin {

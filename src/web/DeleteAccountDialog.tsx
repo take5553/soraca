@@ -31,13 +31,17 @@ export function DeleteAccountDialog({
     setBusy(false);
   }
 
-  // GitHub でログインし直すと新しいセッションになる（GitHub は許可済みなので、すぐに戻る）。
-  // 成功すると GitHub へ移るので、押せるように戻すのは失敗したときだけ
+  // 結び付いているログイン方法（GitHub か Google。両方あればそのうち 1 つ）でログインし直すと新しいセッションになる
+  // （許可済みなので、Google でアカウントを選べばすぐに戻る）。成功すると GitHub・Google へ移るので、
+  // 押せるように戻すのは失敗したときだけ
   async function onLogin() {
     setBusy(true);
     try {
+      const accounts = await authClient.listAccounts();
+      if (accounts.error)
+        throw new Error(accounts.error.message ?? accounts.error.statusText);
       const { error } = await authClient.signIn.social({
-        provider: "github",
+        provider: accounts.data[0].providerId,
         callbackURL: "/decks",
         errorCallbackURL: "/login",
       });

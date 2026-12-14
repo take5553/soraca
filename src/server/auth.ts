@@ -9,6 +9,7 @@ export type AuthConfig = {
   secret: string;
   baseURL: string;
   github: { clientId: string; clientSecret: string };
+  google: { clientId: string; clientSecret: string };
 };
 
 export function createAuth(db: Db, config: AuthConfig) {
@@ -20,8 +21,12 @@ export function createAuth(db: Db, config: AuthConfig) {
       // 誰でも登録できる（ADR 0020）。初めてログインした人はユーザーが作られ、同意するまでは
       // 同意画面に閉じ込める（下の consentedAt）
       github: config.github,
+      // 同じメールアドレスのユーザーがいれば、そのユーザーにログイン方法を結び付ける（ADR 0021。
+      // Better Auth の既定。両方のサービスでメールアドレスが確認済みのときだけ）。
+      // select_account で、毎回どの Google アカウントで入るか選んでもらう
+      google: { ...config.google, prompt: "select_account" },
     },
-    // 保存するのはログインに要るものだけにする（ADR 0013）。GitHub の名前とアイコン、GitHub の API を
+    // 保存するのはログインに要るものだけにする（ADR 0013）。GitHub・Google の名前とアイコン、それぞれの API を
     // 呼ぶためのトークンは使わないので、書き込む前に取り除く。列は Better Auth が起動時に
     // スキーマを確かめるので残し、空のままにする（名前は必須の列なので空文字）
     databaseHooks: {
