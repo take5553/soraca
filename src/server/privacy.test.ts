@@ -6,6 +6,7 @@ import { drizzle } from "drizzle-orm/d1";
 import fc from "fast-check";
 import { Hono } from "hono";
 import { expect, it } from "vitest";
+import { cardStatuses } from "../shared/schema";
 import { type DataEnv, dataApi } from "./app";
 import { user } from "./db/auth-schema";
 import { cards, decks } from "./db/schema";
@@ -34,7 +35,7 @@ const op = fc.oneof(
     kind: fc.constant("patchCard"),
     target,
     front: text,
-    learned: fc.boolean(),
+    status: fc.constantFrom(...cardStatuses),
     smuggle: target,
   }),
   fc.record({ kind: fc.constant("deleteCard"), target }),
@@ -161,7 +162,7 @@ async function run(list: Step[]) {
         const id = pickCard(op.target);
         const body = {
           front: own(op.front),
-          learned: op.learned,
+          status: op.status,
           deckId: pick(op.smuggle),
         };
         await call(u, "PATCH", `/cards/${id}`, body, {
@@ -183,7 +184,7 @@ async function run(list: Step[]) {
       case "importBackup": {
         const ids = [...new Set(op.decks.map(pick))];
         await call(u, "PUT", "/backup", {
-          version: 2,
+          version: 3,
           decks: ids.map((id, i) => ({ id, name: own(""), createdAt: i })),
           cards: ids.length
             ? op.cards.map((c, i) => ({
@@ -191,7 +192,7 @@ async function run(list: Step[]) {
                 front: own(c.front),
                 back: own(c.back),
                 createdAt: i,
-                learned: false,
+                status: "unlearned",
               }))
             : [],
         });

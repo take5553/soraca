@@ -17,7 +17,7 @@ export const decksApi = new Hono<DataEnv>()
         name: decks.name,
         createdAt: decks.createdAt,
         total: count(cards.id),
-        learned: sql<number>`coalesce(sum(${cards.learned}), 0)`,
+        learned: sql<number>`coalesce(sum(${cards.status} = 'learned'), 0)`,
       })
       .from(decks)
       .leftJoin(cards, eq(cards.deckId, decks.id))
@@ -48,7 +48,7 @@ export const decksApi = new Hono<DataEnv>()
         id: cards.id,
         front: cards.front,
         back: cards.back,
-        learned: cards.learned,
+        status: cards.status,
         createdAt: cards.createdAt,
       })
       .from(cards)

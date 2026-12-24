@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { Card } from "./queries";
 import { StudyDialog } from "./StudyDialog";
 import { loadPrefs, studyQueue } from "./study";
 
@@ -10,24 +11,29 @@ HTMLDialogElement.prototype.showModal = function () {
   this.open = true;
 };
 
-// c0 だけ暗記済み
-const cards = ["c0", "c1", "c2", "c3"].map((id, i) => ({
-  id,
-  front: id,
-  back: id,
-  learned: i === 0,
-  createdAt: i,
-}));
+// c0 は暗記済み、c2 は苦手
+const cards = ["c0", "c1", "c2", "c3"].map(
+  (id, i): Card => ({
+    id,
+    front: id,
+    back: id,
+    status: i === 0 ? "learned" : i === 2 ? "weak" : "unlearned",
+    createdAt: i,
+  }),
+);
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
-it("範囲に入るカードを並べてから、枚数だけ選ぶ（0 と範囲より多い枚数はすべて）", () => {
+it("範囲（未暗記は苦手を含む）に入るカードを並べてから、枚数だけ選ぶ（0 と範囲より多い枚数はすべて）", () => {
   const queue = (limit: number) =>
     studyQueue(cards, { scope: "unlearned", order: "added", limit });
   expect(queue(2)).toEqual(["c1", "c2"]);
   expect(queue(0)).toEqual(["c1", "c2", "c3"]);
   expect(queue(9)).toEqual(["c1", "c2", "c3"]);
+  expect(
+    studyQueue(cards, { scope: "weak", order: "added", limit: 0 }),
+  ).toEqual(["c2"]);
 
   // 並べ替えが先なら、最後のカードも選ばれうる
   const random = vi.spyOn(Math, "random").mockReturnValue(0);

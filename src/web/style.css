@@ -13,6 +13,9 @@
   --learned-fill: #15803d;
   --on-learned-fill: #ffffff;
   --unlearned: light-dark(#2563eb, #60a5fa);
+  --weak: light-dark(#b45309, #fbbf24);
+  --weak-fill: #b45309;
+  --on-weak-fill: #ffffff;
   --danger: light-dark(#dc2626, #f87171);
   /* 学習画面の右上のボタン（書き出し・編集）のホバーと押している状態の地。bg との差をライト・ダークでそろえる */
   --tool-hover: light-dark(#eceff3, #202327);
@@ -101,6 +104,9 @@ h1 {
 }
 .unlearned {
   color: var(--unlearned);
+}
+.weak {
+  color: var(--weak);
 }
 .count {
   font-size: var(--text-count);
@@ -1233,6 +1239,21 @@ kbd {
   background: var(--on-learned-fill);
   border-color: transparent;
 }
+.flag.on {
+  color: var(--on-weak-fill);
+  background: var(--weak-fill);
+  border-color: var(--weak-fill);
+}
+.flag.on kbd {
+  color: var(--weak-fill);
+  background: var(--on-weak-fill);
+  border-color: transparent;
+}
+/* 苦手・暗記済みのボタンを右に並べる。狭い画面では「戻る」と 3 つで横幅を分け合う */
+.study-status {
+  display: flex;
+  gap: var(--space-12);
+}
 
 /* 未送信（ヘッダー・学習画面の上部の件数と、一覧のモーダル） */
 .app-bar-actions {
@@ -1300,6 +1321,9 @@ kbd {
   .pill {
     flex: 1;
     min-width: 0;
+  }
+  .study-status {
+    display: contents;
   }
 }
 

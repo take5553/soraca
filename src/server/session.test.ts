@@ -136,7 +136,7 @@ describe("P1-7 誰のリクエストかはセッションだけから決め、�
     const put = await me.request(
       `/api/backup?${q}`,
       "PUT",
-      { version: 2, decks: [], cards: [], userId: other.id },
+      { version: 3, decks: [], cards: [], userId: other.id },
       headers,
     );
     expect(put.status).toBe(200);
@@ -163,7 +163,7 @@ describe("P1-7 誰のリクエストかはセッションだけから決め、�
         await me.request(
           `/api/cards/${other.card.id}`,
           "PATCH",
-          { learned: true },
+          { status: "learned" },
           headers,
         )
       ).status,

@@ -1,5 +1,12 @@
 // 学習（/decks/:id/study）。表 → 裏 → 次の表 … → 「終了！」と進む
-import { ArrowLeft, Check, ChevronLeft, Pencil, Plus } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  ChevronLeft,
+  Flag,
+  Pencil,
+  Plus,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
@@ -8,7 +15,7 @@ import { CardDialog } from "./CardDialog";
 import { actionFor, comboText, hasModifier, KeyCombo, loadKeys } from "./keys";
 import { LoadError, Loading } from "./Loading";
 import { Menu } from "./Menu";
-import { useDeck, useSetLearned } from "./queries";
+import { toggleStatus, useDeck, useSetStatus } from "./queries";
 import { loadPrefs, studyQueue } from "./study";
 import { UnsentButton } from "./Unsent";
 import { WritingPad, WritingPadIcon } from "./WritingPad";
@@ -16,7 +23,7 @@ import { WritingPad, WritingPadIcon } from "./WritingPad";
 export function StudyPage() {
   const { id = "" } = useParams();
   const deck = useDeck(id);
-  const setLearned = useSetLearned();
+  const setStatus = useSetStatus();
   const navigate = useNavigate();
   // 出題する順のカード ID。画面を開いたときに 1 度だけ作る
   const [queue, setQueue] = useState<string[] | null>(null);
@@ -32,7 +39,7 @@ export function StudyPage() {
 
   if (deck.data && !queue) setQueue(studyQueue(deck.data.cards, loadPrefs()));
 
-  // 学習中に削除されたカードは飛ばす（編集・暗記済みの切り替えは今のデータで描く）
+  // 学習中に削除されたカードは飛ばす（編集・状態の切り替えは今のデータで描く）
   const cards = new Map(deck.data?.cards.map((c) => [c.id, c]));
   const ids = queue?.filter((cardId) => cards.has(cardId)) ?? [];
   const n = ids.length;
@@ -67,9 +74,12 @@ export function StudyPage() {
     padRef.current?.focus({ preventScroll: true });
   }
 
-  function toggleLearned() {
-    if (card && deck.data) setLearned(deck.data, card, !card.learned);
+  function toggle(status: "weak" | "learned") {
+    if (card && deck.data)
+      setStatus(deck.data, card, toggleStatus(card, status));
   }
+  const toggleLearned = () => toggle("learned");
+  const toggleWeak = () => toggle("weak");
 
   // 「終了！」ではパッドを出さないので、開閉もしない
   function togglePadKey() {
@@ -81,7 +91,7 @@ export function StudyPage() {
   }
 
   // キー操作（初期値は ⌘/Ctrl + Enter = 進む、+ Shift + Enter = 戻る、+ Shift + Space = 暗記済みの
-  // 切り替え、+ K = 書き出しパッドの開閉、+ E = 編集。keys.tsx）。読み込み中・モーダル（編集・追加・未送信の一覧）やメニューを開いている間は効かない。
+  // 切り替え、+ D = 苦手の切り替え、+ K = 書き出しパッドの開閉、+ E = 編集。keys.tsx）。読み込み中・モーダル（編集・追加・未送信の一覧）やメニューを開いている間は効かない。
   // 入力欄（書き出しパッド）では、文字の入力とぶつからない Ctrl・⌘・Alt つきの割り当てだけ効く
   useEffect(() => {
     if (!n) return;
@@ -92,9 +102,14 @@ export function StudyPage() {
       const typing = (e.target as Element).closest?.("input, textarea, select");
       if (typing && !hasModifier(keys[action])) return;
       e.preventDefault();
-      ({ forward, backward, toggleLearned, togglePad: togglePadKey, edit })[
-        action
-      ]();
+      ({
+        forward,
+        backward,
+        toggleLearned,
+        toggleWeak,
+        togglePad: togglePadKey,
+        edit,
+      })[action]();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -222,19 +237,35 @@ export function StudyPage() {
             <KeyCombo combo={keys.backward} />
           </span>
         </button>
-        <button
-          type="button"
-          className={`pill learn${card?.learned ? " on" : ""}`}
-          onClick={toggleLearned}
-          aria-pressed={!!card?.learned}
-          disabled={done}
-        >
-          <Check />
-          暗記済み
-          <span className="wide-only">
-            <KeyCombo combo={keys.toggleLearned} />
-          </span>
-        </button>
+        {/* 状態のボタン。付けると他方は外れる（queries.ts の toggleStatus） */}
+        <div className="study-status">
+          <button
+            type="button"
+            className={`pill flag${card?.status === "weak" ? " on" : ""}`}
+            onClick={toggleWeak}
+            aria-pressed={card?.status === "weak"}
+            disabled={done}
+          >
+            <Flag />
+            苦手
+            <span className="wide-only">
+              <KeyCombo combo={keys.toggleWeak} />
+            </span>
+          </button>
+          <button
+            type="button"
+            className={`pill learn${card?.status === "learned" ? " on" : ""}`}
+            onClick={toggleLearned}
+            aria-pressed={card?.status === "learned"}
+            disabled={done}
+          >
+            <Check />
+            暗記済み
+            <span className="wide-only">
+              <KeyCombo combo={keys.toggleLearned} />
+            </span>
+          </button>
+        </div>
       </div>
       {modal === "edit" && card && (
         <CardDialog deckId={id} card={card} onClose={() => setModal(null)} />

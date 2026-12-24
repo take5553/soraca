@@ -9,6 +9,7 @@ export const actions = [
   "forward",
   "backward",
   "toggleLearned",
+  "toggleWeak",
   "togglePad",
   "edit",
 ] as const;
@@ -18,6 +19,7 @@ export const actionLabels: Record<Action, string> = {
   forward: "進む（答えを表示・次へ）",
   backward: "戻る",
   toggleLearned: "暗記済みを切り替え",
+  toggleWeak: "苦手を切り替え",
   togglePad: "書き出しパッドを開く・閉じる",
   edit: "カードを編集",
 };
@@ -43,11 +45,12 @@ export const mod = (key: string, shift = false): Combo => ({
 
 // 書き出しパッド（WritingPad.tsx）で書いている間も使えるように、文字の入力とぶつからない
 // ⌘/Ctrl つきにする（ADR 0011）。戻るは進むに Shift を足したもの。
-// パッドは「書く（Kaku）」の K、編集は Edit の E（ADR 0012）
+// パッドは「書く（Kaku）」の K、編集は Edit の E（ADR 0012）、苦手は Difficult の D（ADR 0023）
 export const defaultKeys: Keys = {
   forward: mod("Enter"),
   backward: mod("Enter", true),
   toggleLearned: mod(" ", true),
+  toggleWeak: mod("D"),
   togglePad: mod("K"),
   edit: mod("E"),
 };
@@ -60,6 +63,7 @@ const keysSchema = z
     forward: comboSchema,
     backward: comboSchema,
     toggleLearned: comboSchema,
+    toggleWeak: comboSchema,
     togglePad: comboSchema,
     edit: comboSchema,
   })

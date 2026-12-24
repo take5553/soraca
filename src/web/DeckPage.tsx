@@ -1,6 +1,15 @@
-// デッキ詳細（/decks/:id）。カードの一覧・表示・追加・編集・削除・暗記済みの切り替え。
+// デッキ詳細（/decks/:id）。カードの一覧・表示・追加・編集・削除・状態（未暗記・苦手・暗記済み）の切り替え。
 // N でカードを追加、S で学習の設定を開く
-import { Check, ChevronLeft, Pencil, Play, Plus, Trash, X } from "lucide-react";
+import {
+  Check,
+  ChevronLeft,
+  Flag,
+  Pencil,
+  Play,
+  Plus,
+  Trash,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { isNotFound } from "./api";
@@ -9,9 +18,21 @@ import { CardViewDialog } from "./CardViewDialog";
 import { ConfirmDeleteDialog } from "./ConfirmDialog";
 import { LoadError, Loading } from "./Loading";
 import { Menu } from "./Menu";
-import { type Card, useDeck, useDeleteCard, useSetLearned } from "./queries";
+import {
+  type Card,
+  toggleStatus,
+  useDeck,
+  useDeleteCard,
+  useSetStatus,
+} from "./queries";
 import { StudyDialog } from "./StudyDialog";
 import { useFocusOnce, useShortcuts } from "./shortcuts";
+
+const statusLabels = {
+  unlearned: "未暗記",
+  weak: "苦手",
+  learned: "暗記済み",
+};
 
 // 改行は半角スペースにして 1 行で出す（長ければ CSS の .line で「…」に省略）
 const oneLine = (s: string) => s.replace(/\r?\n/g, " ");
@@ -19,7 +40,7 @@ const oneLine = (s: string) => s.replace(/\r?\n/g, " ");
 export function DeckPage() {
   const { id = "" } = useParams();
   const deck = useDeck(id);
-  const setLearned = useSetLearned();
+  const setStatus = useSetStatus();
   const remove = useDeleteCard();
   // 開いているモーダル。card が null なら追加
   const [modal, setModal] = useState<
@@ -57,7 +78,8 @@ export function DeckPage() {
     );
 
   const cards = deck.data.cards.toReversed(); // 新しい順
-  const learned = cards.filter((c) => c.learned).length;
+  const learned = cards.filter((c) => c.status === "learned").length;
+  const weak = cards.filter((c) => c.status === "weak").length;
 
   return (
     <>
@@ -67,6 +89,7 @@ export function DeckPage() {
           <h1>{deck.data.name}</h1>
           <p className="count muted">
             {cards.length} 枚{cards.length > 0 && `・暗記済み ${learned} 枚`}
+            {weak > 0 && `・苦手 ${weak} 枚`}
           </p>
         </div>
         <div className="page-head-actions">
@@ -107,18 +130,26 @@ export function DeckPage() {
                   <span className="line card-front">{oneLine(c.front)}</span>
                   <span className="line card-back">{oneLine(c.back)}</span>
                 </button>
-                <span
-                  className={`badge ${c.learned ? "learned" : "unlearned"}`}
-                >
-                  {c.learned ? "暗記済み" : "未暗記"}
+                <span className={`badge ${c.status}`}>
+                  {statusLabels[c.status]}
                 </span>
                 <Menu
                   label={`${oneLine(c.front)}の操作`}
                   items={[
                     {
-                      label: c.learned ? "暗記済みを外す" : "暗記済みにする",
-                      icon: c.learned ? X : Check,
-                      onSelect: () => setLearned(deck.data, c, !c.learned),
+                      label:
+                        c.status === "learned"
+                          ? "暗記済みを外す"
+                          : "暗記済みにする",
+                      icon: c.status === "learned" ? X : Check,
+                      onSelect: () =>
+                        setStatus(deck.data, c, toggleStatus(c, "learned")),
+                    },
+                    {
+                      label: c.status === "weak" ? "苦手を外す" : "苦手にする",
+                      icon: c.status === "weak" ? X : Flag,
+                      onSelect: () =>
+                        setStatus(deck.data, c, toggleStatus(c, "weak")),
                     },
                     {
                       label: "編集する",

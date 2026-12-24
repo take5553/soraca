@@ -1,4 +1,4 @@
-// 未送信の暗記済みの切り替え（docs/adr/0007）。件数の表示・一覧のモーダル（再送信・破棄）・
+// 未送信の状態（未暗記・苦手・暗記済み）の切り替え（docs/adr/0007）。件数の表示・一覧のモーダル（再送信・破棄）・
 // ページを離れるときの確認。起動したときに前回の未送信が残っていれば一覧を開く
 import {
   type MutationState,
@@ -20,18 +20,24 @@ import {
 } from "react";
 import { useIsGuest } from "./guest";
 import { Modal, ModalFooter } from "./Modal";
-import { findLearned, type LearnedVars, learnedKey } from "./queries";
+import { findStatus, type StatusVars, statusKey } from "./queries";
+
+const statusActions: Record<StatusVars["status"], string> = {
+  unlearned: "未暗記に戻す",
+  weak: "苦手にする",
+  learned: "暗記済みにする",
+};
 
 type Unsent = {
   id: number;
-  state: MutationState<void, Error, LearnedVars>;
+  state: MutationState<void, Error, StatusVars>;
 };
 
 // 送信中（送り直し中・順番待ち・オフラインで待機中を含む）と、送れなかったもの
 function useUnsent(): Unsent[] {
   return useMutationState({
     filters: {
-      mutationKey: learnedKey,
+      mutationKey: statusKey,
       predicate: (m) =>
         m.state.status === "pending" || m.state.status === "error",
     },
@@ -64,11 +70,11 @@ export function UnsentProvider({
   useEffect(() => {
     if (restoring || launched.current) return;
     launched.current = true;
-    for (const m of findLearned(queryClient))
+    for (const m of findStatus(queryClient))
       if (m.state.variables?.userId !== userId)
         queryClient.getMutationCache().remove(m);
-    if (findLearned(queryClient).length) setOpen(true);
-    for (const m of findLearned(queryClient, "pending"))
+    if (findStatus(queryClient).length) setOpen(true);
+    for (const m of findStatus(queryClient, "pending"))
       m.continue().catch(() => {});
   }, [restoring, userId, queryClient]);
 
@@ -129,8 +135,8 @@ export function UnsentButton() {
 function UnsentDialog({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
   const unsent = useUnsent();
-  const { mutate } = useMutation<void, Error, LearnedVars>({
-    mutationKey: learnedKey,
+  const { mutate } = useMutation<void, Error, StatusVars>({
+    mutationKey: statusKey,
   });
   const failed = unsent.filter((u) => u.state.status === "error");
 
@@ -142,7 +148,7 @@ function UnsentDialog({ onClose }: { onClose: () => void }) {
   // 捨てて、画面をサーバーの状態に合わせる
   const discard = (items: Unsent[]) => {
     const ids = new Set(items.map((u) => u.id));
-    for (const m of findLearned(queryClient, "error"))
+    for (const m of findStatus(queryClient, "error"))
       if (ids.has(m.mutationId)) queryClient.getMutationCache().remove(m);
     queryClient.invalidateQueries();
   };
@@ -217,7 +223,7 @@ function UnsentRow({
       <div className="unsent-text">
         <div className="line">{v.front.replace(/\r?\n/g, " ")}</div>
         <div className="caption muted line">
-          {v.deckName}・{v.learned ? "暗記済みにする" : "暗記済みを外す"}
+          {v.deckName}・{statusActions[v.status]}
         </div>
         <div
           className={`caption ${state.status === "error" ? "danger" : "muted"}`}

@@ -5,7 +5,8 @@ import type { Card } from "./queries";
 const PREFS_KEY = "soraca:prefs";
 
 const prefsSchema = z.object({
-  scope: z.enum(["unlearned", "all"]).catch("unlearned"),
+  // unlearned は未暗記と苦手（暗記済みでないもの）、weak は苦手だけ
+  scope: z.enum(["unlearned", "weak", "all"]).catch("unlearned"),
   order: z.enum(["added", "shuffle"]).catch("added"),
   // 出題する枚数。0 ならすべて
   limit: z.number().int().min(0).catch(0),
@@ -29,7 +30,13 @@ export function savePrefs(prefs: Prefs) {
 }
 
 const inScope = (cards: Card[], prefs: Prefs) =>
-  cards.filter((c) => prefs.scope === "all" || !c.learned);
+  cards.filter((c) =>
+    prefs.scope === "all"
+      ? true
+      : prefs.scope === "weak"
+        ? c.status === "weak"
+        : c.status !== "learned",
+  );
 
 // 出題するカードの枚数
 export function studyCount(cards: Card[], prefs: Prefs) {

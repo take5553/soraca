@@ -9,7 +9,7 @@ import { authClient } from "./auth";
 import { BackupDialog } from "./BackupDialog";
 import { endGuest, useIsGuest } from "./guest";
 import { Menu } from "./Menu";
-import { findLearned } from "./queries";
+import { findStatus } from "./queries";
 import { UnsentButton } from "./Unsent";
 
 export function AppHeader() {
@@ -103,7 +103,7 @@ function AppMenu() {
             icon: LogOut,
             onSelect: () => {
               // 未送信は端末に残るので、別のユーザーに見せないよう消す
-              const unsent = findLearned(queryClient).length;
+              const unsent = findStatus(queryClient).length;
               if (
                 unsent &&
                 !confirm(
