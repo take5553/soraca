@@ -20,12 +20,17 @@ export const cardInput = z.object({
   back: text("裏", cardTextMax),
 });
 
-// 編集（表・裏）と暗記済みの切り替えのどちらにも使う
+// カードの状態。苦手は未暗記のうち、特に覚えにくいと自分で印を付けたもの（ADR 0023）
+export const cardStatuses = ["unlearned", "weak", "learned"] as const;
+export const cardStatus = z.enum(cardStatuses);
+export type CardStatus = z.infer<typeof cardStatus>;
+
+// 編集（表・裏）と状態の切り替えのどちらにも使う
 export const cardPatch = cardInput
   .partial()
-  .extend({ learned: z.boolean().optional() });
+  .extend({ status: cardStatus.optional() });
 
-// バックアップの JSON（旧アプリの version 2 と同じ形）。createdAt はミリ秒時刻。
+// バックアップの JSON（version 3。version 2 の learned を status に置き換えた。ADR 0023）。createdAt はミリ秒時刻。
 // 説明（meta）は公開する JSON Schema（GET /api/backup.schema.json）に載る。他のアプリとの変換を AI に頼むときの仕様書になる
 export const backupSchemaPath = "/api/backup.schema.json";
 
@@ -40,7 +45,7 @@ export const backupSchema = z
       description:
         "この形式の仕様（この JSON Schema）の URL。読み込むときは無視する",
     }),
-    version: z.literal(2).meta({ description: "形式のバージョン" }),
+    version: z.literal(3).meta({ description: "形式のバージョン" }),
     decks: z
       .array(
         z.object({
@@ -67,8 +72,9 @@ export const backupSchema = z
             description: "裏（答え）。表と同じくプレーンテキスト",
           }),
           createdAt,
-          learned: z.boolean().meta({
-            description: "暗記済みなら true。分からなければ false",
+          status: cardStatus.meta({
+            description:
+              "状態。unlearned（未暗記）・weak（苦手。未暗記のうち、特に覚えにくいと印を付けたもの）・learned（暗記済み）のどれか。分からなければ unlearned",
           }),
         }),
       )
@@ -92,7 +98,7 @@ export const backupSchema = z
       "暗記カードアプリ Soraca のバックアップ（JSON）の形式。",
       "Soraca の「バックアップを保存（JSON）」で書き出し、「バックアップから元に戻す」で読み込む（読み込むと今のデータはすべて置き換わる）。",
       "他のアプリのデータをこの形式に変換すれば Soraca に取り込め、この形式から他のアプリの形式に変換することもできる。",
-      "Soraca には復習間隔などの学習履歴はなく、カードごとに暗記済みかどうか（learned）だけを持つ。",
+      "Soraca には復習間隔などの学習履歴はなく、カードごとに未暗記・苦手・暗記済みのどれか（status）だけを持つ。",
       "decks[].id は重複してはならず、cards[].deckId は decks[].id のどれかでなければならない。",
     ].join(""),
   });

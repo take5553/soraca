@@ -7,33 +7,34 @@ import {
   useMutation,
   useQuery,
 } from "@tanstack/react-query";
+import type { CardStatus } from "../shared/schema";
 import { ApiError, call, client } from "./api";
 import { authClient } from "./auth";
 import { guestApi, useIsGuest } from "./guest";
 
-export const isLearned = (m: Parameters<typeof matchMutation>[1]) =>
-  matchMutation({ mutationKey: learnedKey }, m);
+export const isStatus = (m: Parameters<typeof matchMutation>[1]) =>
+  matchMutation({ mutationKey: statusKey }, m);
 
 // 変更が終わったら（成功しても失敗しても）すべてのクエリを読み直す。保存に失敗したら知らせる。
-// 暗記済みの切り替えは知らせず未送信の一覧に残し（Unsent.tsx）、読み直しは後ろに続きがなくなってから
+// 状態（未暗記・苦手・暗記済み）の切り替えは知らせず未送信の一覧に残し（Unsent.tsx）、読み直しは後ろに続きがなくなってから
 // にする（途中で読み直すと、まだ送っていない切り替えが画面から一時的に消える）
 export function createQueryClient() {
   const queryClient: QueryClient = new QueryClient({
     mutationCache: new MutationCache({
       onError: (e, _vars, _context, m) => {
-        if (!isLearned(m)) alert(`保存に失敗しました: ${e.message}`);
+        if (!isStatus(m)) alert(`保存に失敗しました: ${e.message}`);
       },
       onSettled: (_data, _error, _vars, _context, m) => {
         if (
-          isLearned(m) &&
-          queryClient.isMutating({ mutationKey: learnedKey }) > 1
+          isStatus(m) &&
+          queryClient.isMutating({ mutationKey: statusKey }) > 1
         )
           return;
         return queryClient.invalidateQueries();
       },
     }),
   });
-  setLearnedDefaults(queryClient);
+  setStatusDefaults(queryClient);
   return queryClient;
 }
 
@@ -132,37 +133,37 @@ export const useDeleteCard = () => {
   });
 };
 
-// 暗記済みの切り替え（docs/adr/0007）。画面にはすぐ反映し、送信は裏で 1 件ずつ順番に行う。
+// 状態（未暗記・苦手・暗記済み）の切り替え（docs/adr/0007・0023）。画面にはすぐ反映し、送信は裏で 1 件ずつ順番に行う。
 // 通信エラー・5xx は最大 10 回送り直し、オフラインの間は待つ。送れなかったものは「未送信」として
 // 残し（Unsent.tsx）、ページを閉じても localStorage に残す（main.tsx）
-export const learnedKey = ["learned"];
+export const statusKey = ["status"];
 
 // 未送信の一覧に出すため、デッキ名とカードの表も持たせる。userId は端末に残した未送信を
 // 別のユーザーに見せないため（Unsent.tsx）
-export type LearnedVars = {
+export type StatusVars = {
   userId: string;
   id: string;
-  learned: boolean;
+  status: CardStatus;
   deckId: string;
   deckName: string;
   front: string;
 };
 
 // 復元した未送信も同じ設定で送れるよう、QueryClient に登録する
-export function setLearnedDefaults(queryClient: QueryClient) {
+export function setStatusDefaults(queryClient: QueryClient) {
   // 送れたものは消す（送れなかったものを残すため gcTime を無限にしている）
   queryClient.getMutationCache().subscribe((e) => {
     if (
       e.type === "updated" &&
       e.action.type === "success" &&
-      matchMutation({ mutationKey: learnedKey }, e.mutation)
+      matchMutation({ mutationKey: statusKey }, e.mutation)
     )
       queryClient.getMutationCache().remove(e.mutation);
   });
-  queryClient.setMutationDefaults<void, Error, LearnedVars>(learnedKey, {
-    mutationFn: ({ id, learned }) =>
-      call(client.cards[":id"].$patch({ param: { id }, json: { learned } })),
-    scope: { id: "learned" },
+  queryClient.setMutationDefaults<void, Error, StatusVars>(statusKey, {
+    mutationFn: ({ id, status }) =>
+      call(client.cards[":id"].$patch({ param: { id }, json: { status } })),
+    scope: { id: "status" },
     gcTime: Number.POSITIVE_INFINITY, // 送れなかったものを一覧で再送信・破棄を選ぶまで残す
     // 4xx は送り直しても変わらないので諦める
     retry: (count, e) =>
@@ -170,7 +171,7 @@ export function setLearnedDefaults(queryClient: QueryClient) {
       !(e instanceof ApiError && e.status !== undefined && e.status < 500),
     onMutate: async (vars) => {
       // 同じカードの未送信は新しい切り替えで置き換える
-      for (const m of findLearned(queryClient, "error"))
+      for (const m of findStatus(queryClient, "error"))
         if (m.state.variables?.id === vars.id)
           queryClient.getMutationCache().remove(m);
       const key = ["deck", vars.deckId];
@@ -181,7 +182,7 @@ export function setLearnedDefaults(queryClient: QueryClient) {
           deck && {
             ...deck,
             cards: deck.cards.map((c) =>
-              c.id === vars.id ? { ...c, learned: vars.learned } : c,
+              c.id === vars.id ? { ...c, status: vars.status } : c,
             ),
           },
       );
@@ -189,39 +190,47 @@ export function setLearnedDefaults(queryClient: QueryClient) {
   });
 }
 
-export const findLearned = (
+export const findStatus = (
   queryClient: QueryClient,
   status?: "pending" | "error",
 ) =>
   queryClient
     .getMutationCache()
-    .findAll({ mutationKey: learnedKey, status }) as Mutation<
+    .findAll({ mutationKey: statusKey, status }) as Mutation<
     void,
     Error,
-    LearnedVars
+    StatusVars
   >[];
 
 // ゲストはすぐ保存できるので、送り直し・未送信の仕組みを通さない（未送信は localStorage に残り、
 // あとでログイン中のユーザーとして送られうるため）
-export function useSetLearned() {
+export function useSetStatus() {
   const guest = useIsGuest();
   const userId = authClient.useSession().data?.user.id ?? "";
-  const { mutate } = useMutation<void, Error, LearnedVars>({
-    mutationKey: learnedKey,
+  const { mutate } = useMutation<void, Error, StatusVars>({
+    mutationKey: statusKey,
   });
   const { mutate: mutateGuest } = useMutation({
-    mutationFn: ({ id, learned }: { id: string; learned: boolean }) =>
-      guestApi.updateCard(id, { learned }),
+    mutationFn: ({ id, status }: { id: string; status: CardStatus }) =>
+      guestApi.updateCard(id, { status }),
   });
-  return (deck: { id: string; name: string }, card: Card, learned: boolean) =>
+  return (
+    deck: { id: string; name: string },
+    card: Card,
+    status: CardStatus,
+  ) =>
     guest
-      ? mutateGuest({ id: card.id, learned })
+      ? mutateGuest({ id: card.id, status })
       : mutate({
           userId,
           id: card.id,
-          learned,
+          status,
           deckId: deck.id,
           deckName: deck.name,
           front: card.front,
         });
 }
+
+// 苦手・暗記済みのボタンは押すたびにその状態を付け外しする。付けると他方は外れ、外すと未暗記に戻る
+export const toggleStatus = (card: Card, status: "weak" | "learned") =>
+  card.status === status ? "unlearned" : status;

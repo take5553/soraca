@@ -106,7 +106,13 @@ function DeleteCard({ onClose }: { onClose: () => void }) {
   );
 }
 
-const card = { id: "c1", front: "a", back: "b", learned: false, createdAt: 0 };
+const card = {
+  id: "c1",
+  front: "a",
+  back: "b",
+  status: "unlearned" as const,
+  createdAt: 0,
+};
 
 // ui は画面、run は保存などの操作、done は済んだと見せたか。読み込みは確認（confirm）で「はい」を選ぶ
 const cases: {
@@ -170,7 +176,7 @@ const cases: {
     name: "バックアップを読み込む",
     ui: (onClose) => <BackupDialog onClose={onClose} />,
     run: () => {
-      const backup = { version: 2, decks: [], cards: [] };
+      const backup = { version: 3, decks: [], cards: [] };
       const file = new File([JSON.stringify(backup)], "b.json");
       const input = document.querySelector('input[type="file"]');
       if (!input) throw new Error("ファイルの入力欄がありません");

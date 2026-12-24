@@ -1,4 +1,5 @@
 // バックアップの書き出し（ダウンロード）と読み込み（今のデータをすべて置き換える）、形式の仕様のダウンロード
+import { upgradeBackup } from "../shared/backup-upgrade";
 import { backupSchema, backupSchemaPath } from "../shared/schema";
 import { call, client } from "./api";
 
@@ -22,7 +23,8 @@ export function downloadBackupSchema() {
   a.click();
 }
 
-// 確認でキャンセルしたら false。読めない・保存できないときは投げる
+// 確認でキャンセルしたら false。読めない・保存できないときは投げる。
+// 古い version のファイルは今の version に変換して読み込み、そのことを確認の文に書く
 export async function importBackup(file: File) {
   let json: unknown;
   try {
@@ -30,15 +32,20 @@ export async function importBackup(file: File) {
   } catch {
     throw new Error("JSON ではありません");
   }
-  const parsed = backupSchema.safeParse(json);
+  const upgraded = upgradeBackup(json);
+  const parsed = backupSchema.safeParse(upgraded.json);
   if (!parsed.success)
     throw new Error(
       `Soraca のバックアップ形式ではありません（${parsed.error.issues[0].message}）`,
     );
-  const { decks, cards } = parsed.data;
+  const { decks, cards, version } = parsed.data;
+  const note =
+    upgraded.from === null
+      ? ""
+      : `このファイルは古い形式（version ${upgraded.from}）なので、今の形式（version ${version}）に変換して読み込みます（ファイルは変えません）。\n`;
   if (
     !confirm(
-      `${decks.length}デッキ・${cards.length}枚を読み込みます。\n今のデータはすべて置き換えられます。よろしいですか？`,
+      `${note}${decks.length}デッキ・${cards.length}枚を読み込みます。\n今のデータはすべて置き換えられます。よろしいですか？`,
     )
   )
     return false;

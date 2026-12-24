@@ -33,7 +33,7 @@ export const backupApi = new Hono<DataEnv>()
         front: cards.front,
         back: cards.back,
         createdAt: cards.createdAt,
-        learned: cards.learned,
+        status: cards.status,
       })
       .from(cards)
       .innerJoin(decks, eq(decks.id, cards.deckId))
@@ -41,7 +41,7 @@ export const backupApi = new Hono<DataEnv>()
       .orderBy(...byCreated(cards));
     const backup: Backup = {
       $schema: new URL(backupSchemaPath, c.req.url).href,
-      version: 2,
+      version: 3,
       decks: deckRows,
       cards: cardRows,
     };

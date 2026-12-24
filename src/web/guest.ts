@@ -2,7 +2,13 @@
 // タブを閉じると消える（再読み込みでは残る）。サンプルのデッキ 1 つから始める
 import { useSyncExternalStore } from "react";
 import { type ZodType, z } from "zod";
-import { cardInput, cardPatch, deckInput } from "../shared/schema";
+import {
+  type CardStatus,
+  cardInput,
+  cardPatch,
+  cardStatus,
+  deckInput,
+} from "../shared/schema";
 import { ApiError } from "./api";
 
 const KEY = "soraca:guest";
@@ -17,7 +23,7 @@ const storeSchema = z.object({
       deckId: z.string(),
       front: z.string(),
       back: z.string(),
-      learned: z.boolean(),
+      status: cardStatus,
       createdAt: z.number(),
     }),
   ),
@@ -47,7 +53,7 @@ function sample(): Store {
       deckId,
       front,
       back,
-      learned: false,
+      status: "unlearned" as const,
       createdAt: now,
     })),
   };
@@ -123,7 +129,7 @@ export const guestApi = {
       return {
         ...d,
         total: own.length,
-        learned: own.filter((c) => c.learned).length,
+        learned: own.filter((c) => c.status === "learned").length,
       };
     });
   },
@@ -170,7 +176,7 @@ export const guestApi = {
       id: crypto.randomUUID(),
       deckId,
       ...valid(cardInput, input),
-      learned: false,
+      status: "unlearned" as const,
       createdAt: Date.now(),
     };
     store.cards.push(card);
@@ -180,7 +186,7 @@ export const guestApi = {
 
   async updateCard(
     id: string,
-    patch: { front?: string; back?: string; learned?: boolean },
+    patch: { front?: string; back?: string; status?: CardStatus },
   ) {
     const store = load();
     Object.assign(findCard(store, id), valid(cardPatch, patch));

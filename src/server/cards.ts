@@ -1,4 +1,4 @@
-// カードの編集・暗記済みの切り替え・削除（追加は decks.ts の POST /decks/:id/cards）
+// カードの編集・状態（未暗記・苦手・暗記済み）の切り替え・削除（追加は decks.ts の POST /decks/:id/cards）
 import { and, eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { cardPatch } from "../shared/schema";

@@ -40,8 +40,9 @@ export function StudyDialog({
           name="scope"
           value={prefs.scope}
           options={[
-            ["unlearned", "未暗記のカードだけ"],
-            ["all", "すべてのカード"],
+            ["unlearned", "未暗記（苦手を含む）"],
+            ["weak", "苦手だけ"],
+            ["all", "すべて"],
           ]}
           onChange={(scope) => setPrefs({ ...prefs, scope })}
         />

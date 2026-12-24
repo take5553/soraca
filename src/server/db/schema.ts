@@ -1,6 +1,7 @@
 // デッキとカード。デッキはユーザーに、カードはデッキに属し、親を消すと一緒に消える
 import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { cardStatuses } from "../../shared/schema";
 import { user } from "./auth-schema";
 
 export const decks = sqliteTable(
@@ -32,7 +33,10 @@ export const cards = sqliteTable(
       .references(() => decks.id, { onDelete: "cascade" }),
     front: text("front").notNull(),
     back: text("back").notNull(),
-    learned: integer("learned", { mode: "boolean" }).notNull().default(false),
+    // 未暗記・苦手・暗記済み
+    status: text("status", { enum: cardStatuses })
+      .notNull()
+      .default("unlearned"),
     createdAt: integer("created_at")
       .notNull()
       .$defaultFn(() => Date.now()),

@@ -3,7 +3,12 @@ import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { testClient } from "hono/testing";
 import { describe, expect, it } from "vitest";
-import { backupSchemaPath, cardTextMax, deckNameMax } from "../shared/schema";
+import {
+  backupSchemaPath,
+  cardStatuses,
+  cardTextMax,
+  deckNameMax,
+} from "../shared/schema";
 import { api as appApi, type DataEnv, dataApi } from "./app";
 import { user } from "./db/auth-schema";
 
@@ -45,7 +50,7 @@ describe("デッキとカード", () => {
       json: { front: "b", back: "い" },
     });
     const card = (await res.json()) as { id: string };
-    await api.cards[":id"].$patch({ param: card, json: { learned: true } });
+    await api.cards[":id"].$patch({ param: card, json: { status: "learned" } });
 
     expect(await (await api.decks.$get()).json()).toMatchObject([
       { id: deck.id, name: "英単語", total: 2, learned: 1 },
@@ -56,8 +61,8 @@ describe("デッキとカード", () => {
     expect(detail).toMatchObject({
       name: "単語",
       cards: [
-        { front: "a", learned: false },
-        { front: "b", learned: true },
+        { front: "a", status: "unlearned" },
+        { front: "b", status: "learned" },
       ],
     });
 
@@ -102,7 +107,7 @@ describe("デッキとカード", () => {
       (
         await api.backup.$put({
           json: {
-            version: 2,
+            version: 3,
             decks: [{ id: "d", name: "d", createdAt: 0 }],
             cards: [
               {
@@ -110,7 +115,7 @@ describe("デッキとカード", () => {
                 front: long,
                 back: "b",
                 createdAt: 0,
-                learned: false,
+                status: "unlearned",
               },
             ],
           },
@@ -167,7 +172,7 @@ describe("デッキとカード", () => {
 describe("バックアップ", () => {
   // D1 の 1 文あたりの値の上限を超える枚数でも入ること
   const backup = {
-    version: 2 as const,
+    version: 3 as const,
     decks: [
       { id: "d1", name: "一つ目", createdAt: 1 },
       { id: "d2", name: "二つ目", createdAt: 2 },
@@ -177,7 +182,7 @@ describe("バックアップ", () => {
       front: `表${i}`,
       back: `裏${i}`,
       createdAt: 100,
-      learned: i % 3 === 0,
+      status: cardStatuses[i % 3],
     })),
   };
 
