@@ -6,6 +6,8 @@ import {
   Flag,
   Pencil,
   Plus,
+  RotateCcw,
+  Shuffle,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -16,7 +18,7 @@ import { actionFor, comboText, hasModifier, KeyCombo, loadKeys } from "./keys";
 import { LoadError, Loading } from "./Loading";
 import { Menu } from "./Menu";
 import { toggleStatus, useDeck, useSetStatus } from "./queries";
-import { loadPrefs, studyQueue } from "./study";
+import { loadPrefs, shuffled, studyQueue } from "./study";
 import { UnsentButton } from "./Unsent";
 import { WritingPad, WritingPadIcon } from "./WritingPad";
 
@@ -65,6 +67,12 @@ export function StudyPage() {
     if (done) setPos({ i: n - 1, revealed: true });
     else if (revealed) setPos({ i, revealed: false });
     else if (i > 0) setPos({ i: i - 1, revealed: true });
+  }
+
+  // 「終了！」から同じカードをもう一度。削除されたカードは除き、最初のカードの表から
+  function restart(shuffle: boolean) {
+    setQueue(shuffle ? shuffled(ids) : ids);
+    setPos({ i: 0, revealed: false });
   }
 
   // 開いたら書けるように入力欄へフォーカスを移す（表示してから移すので flushSync）
@@ -241,35 +249,57 @@ export function StudyPage() {
             <KeyCombo combo={keys.backward} />
           </span>
         </button>
-        {/* 状態のボタン。付けると他方は外れる（queries.ts の toggleStatus） */}
-        <div className="study-status">
-          <button
-            type="button"
-            className={`pill flag${card?.status === "weak" ? " on" : ""}`}
-            onClick={toggleWeak}
-            aria-pressed={card?.status === "weak"}
-            disabled={done}
-          >
-            <Flag />
-            苦手
-            <span className="wide-only">
-              <KeyCombo combo={keys.toggleWeak} />
-            </span>
-          </button>
-          <button
-            type="button"
-            className={`pill learn${card?.status === "learned" ? " on" : ""}`}
-            onClick={toggleLearned}
-            aria-pressed={card?.status === "learned"}
-            disabled={done}
-          >
-            <Check />
-            暗記済み
-            <span className="wide-only">
-              <KeyCombo combo={keys.toggleLearned} />
-            </span>
-          </button>
-        </div>
+        {/* 状態のボタン。付けると他方は外れる（queries.ts の toggleStatus）。
+            「終了！」では代わりに、同じカードをもう一度出すボタン */}
+        {done ? (
+          <div className="study-status">
+            <button
+              type="button"
+              className="pill"
+              onClick={() => restart(false)}
+              aria-label="同じ順でもう一度"
+            >
+              <RotateCcw />
+              <span className="wide-only">同じ順で</span>もう一度
+            </button>
+            <button
+              type="button"
+              className="pill"
+              onClick={() => restart(true)}
+              aria-label="シャッフルしてもう一度"
+            >
+              <Shuffle />
+              シャッフル<span className="wide-only">してもう一度</span>
+            </button>
+          </div>
+        ) : (
+          <div className="study-status">
+            <button
+              type="button"
+              className={`pill flag${card?.status === "weak" ? " on" : ""}`}
+              onClick={toggleWeak}
+              aria-pressed={card?.status === "weak"}
+            >
+              <Flag />
+              苦手
+              <span className="wide-only">
+                <KeyCombo combo={keys.toggleWeak} />
+              </span>
+            </button>
+            <button
+              type="button"
+              className={`pill learn${card?.status === "learned" ? " on" : ""}`}
+              onClick={toggleLearned}
+              aria-pressed={card?.status === "learned"}
+            >
+              <Check />
+              暗記済み
+              <span className="wide-only">
+                <KeyCombo combo={keys.toggleLearned} />
+              </span>
+            </button>
+          </div>
+        )}
       </div>
       {modal === "edit" && card && (
         <CardDialog deckId={id} card={card} onClose={() => setModal(null)} />

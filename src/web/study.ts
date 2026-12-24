@@ -44,15 +44,22 @@ export function studyCount(cards: Card[], prefs: Prefs) {
   return prefs.limit ? Math.min(prefs.limit, n) : n;
 }
 
+// 並べ替えた新しい配列を返す（Fisher–Yates）
+export function shuffled<T>(items: T[]) {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 // 出題するカードの ID。範囲に入るカードを並べてから、先頭の studyCount 枚を選ぶ。
-// cards は追加順。シャッフルは開くたびに並べ替える（Fisher–Yates）
+// cards は追加順。シャッフルは開くたびに並べ替える
 export function studyQueue(cards: Card[], prefs: Prefs) {
   const ids = inScope(cards, prefs).map((c) => c.id);
-  if (prefs.order === "shuffle") {
-    for (let i = ids.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [ids[i], ids[j]] = [ids[j], ids[i]];
-    }
-  }
-  return ids.slice(0, studyCount(cards, prefs));
+  return (prefs.order === "shuffle" ? shuffled(ids) : ids).slice(
+    0,
+    studyCount(cards, prefs),
+  );
 }
