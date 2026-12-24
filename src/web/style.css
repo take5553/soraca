@@ -1255,6 +1255,30 @@ kbd {
   gap: var(--space-12);
 }
 
+/* 「終了！」と、その下に縦に並べる「デッキに戻る」「もう一度」のボタン */
+.study-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-24);
+  height: 100%;
+  padding: var(--space-24) var(--space-8);
+  overflow-y: auto;
+}
+.study-done .face-text {
+  margin: 0;
+}
+.study-done-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  width: min(100%, 320px);
+}
+.study-done-actions .pill {
+  text-decoration: none;
+}
+
 /* 未送信（ヘッダー・学習画面の上部の件数と、一覧のモーダル） */
 .app-bar-actions {
   display: flex;

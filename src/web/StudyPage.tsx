@@ -6,6 +6,8 @@ import {
   Flag,
   Pencil,
   Plus,
+  RotateCcw,
+  Shuffle,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -16,7 +18,7 @@ import { actionFor, comboText, hasModifier, KeyCombo, loadKeys } from "./keys";
 import { LoadError, Loading } from "./Loading";
 import { Menu } from "./Menu";
 import { toggleStatus, useDeck, useSetStatus } from "./queries";
-import { loadPrefs, studyQueue } from "./study";
+import { loadPrefs, shuffled, studyQueue } from "./study";
 import { UnsentButton } from "./Unsent";
 import { WritingPad, WritingPadIcon } from "./WritingPad";
 
@@ -65,6 +67,12 @@ export function StudyPage() {
     if (done) setPos({ i: n - 1, revealed: true });
     else if (revealed) setPos({ i, revealed: false });
     else if (i > 0) setPos({ i: i - 1, revealed: true });
+  }
+
+  // 「終了！」から同じカードをもう一度。削除されたカードは除き、最初のカードの表から
+  function restart(shuffle: boolean) {
+    setQueue(shuffle ? shuffled(ids) : ids);
+    setPos({ i: 0, revealed: false });
   }
 
   // 開いたら書けるように入力欄へフォーカスを移す（表示してから移すので flushSync）
@@ -130,7 +138,7 @@ export function StudyPage() {
 
   // 進み具合は表・裏の 1 面ごと（全部で 2N 面、「終了！」で 100%）
   const pct = Math.round(((2 * i + (revealed ? 1 : 0)) / (2 * n)) * 100);
-  const verb = done ? "終了" : revealed ? "次へ" : "答えを表示";
+  const verb = revealed ? "次へ" : "答えを表示";
   const progressText = done
     ? `終了、${pct}%`
     : `${n}枚中${i + 1}枚目の${revealed ? "裏" : "表"}、${pct}%`;
@@ -202,22 +210,61 @@ export function StudyPage() {
       >
         <span style={{ width: `${pct}%` }} />
       </div>
+      {/* 「終了！」では中央のボタンで選ぶので、ヒントは出さない（高さは保つ） */}
       <p className="hint">
-        <span className="wide-only">
-          クリックで{verb} <KeyCombo combo={keys.forward} />
-        </span>
-        <span className="narrow-only">タップで{verb}</span>
+        {!done && (
+          <>
+            <span className="wide-only">
+              クリックで{verb} <KeyCombo combo={keys.forward} />
+            </span>
+            <span className="narrow-only">タップで{verb}</span>
+          </>
+        )}
       </p>
       {/* カードの領域と書き出しパッド（PC は横、スマホは縦に並べる） */}
       <div className="study-main">
         {/* カードの領域だけをスクロールさせる */}
         <div className="face-area">
-          {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: キー操作は document で受ける */}
-          <div className="face" onClick={clickFace}>
-            <div className="face-text" aria-live="polite">
-              {card ? (revealed ? card.back : card.front) : "終了！"}
+          {done ? (
+            // 「終了！」では、デッキに戻るかもう一度かをボタンで選ぶ
+            <div className="study-done">
+              <p className="face-text" aria-live="polite">
+                終了！
+              </p>
+              <div className="study-done-actions">
+                <Link className="pill" to={deckPath}>
+                  <ArrowLeft />
+                  デッキに戻る
+                  <span className="wide-only">
+                    <KeyCombo combo={keys.forward} />
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  className="pill"
+                  onClick={() => restart(false)}
+                >
+                  <RotateCcw />
+                  同じ順でもう一度
+                </button>
+                <button
+                  type="button"
+                  className="pill"
+                  onClick={() => restart(true)}
+                >
+                  <Shuffle />
+                  シャッフルしてもう一度
+                </button>
+              </div>
             </div>
-          </div>
+          ) : (
+            // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: キー操作は document で受ける
+            <div className="face" onClick={clickFace}>
+              <div className="face-text" aria-live="polite">
+                {revealed ? card?.back : card?.front}
+              </div>
+            </div>
+          )}
         </div>
         {/* 「終了！」では閉じておく（開閉の状態は保つ） */}
         <WritingPad
