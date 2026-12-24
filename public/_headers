@@ -1,0 +1,5 @@
+# 画面のファイル（index.html を含む）に付ける HTTP ヘッダー。/api/* は Worker が返すのでここは効かない
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

@@ -1,5 +1,6 @@
-// ビルドの後に成果物を確かめる（docs/guarantees.md の P1）。
-//   node scripts/check-dist.mjs main   … 本体の dist/ に管理画面のコードが入っていない（P1-4）
+// ビルドの後に成果物を確かめる（docs/guarantees.md の P1・P2）。
+//   node scripts/check-dist.mjs main   … 本体の dist/ に管理画面のコードが入っていない（P1-4）、
+//                                        画面のファイルを他のサイトに埋め込ませない（P2-5）
 //   node scripts/check-dist.mjs admin  … 管理画面の Worker に Access の JWT の確認が入っている（P1-5）
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,6 +26,12 @@ if (target === "main") {
     if (found)
       fail(`P1-4 本体の成果物 ${file} に管理画面のコード（"${found}"）がある`);
   }
+  // _headers のすべてのパス（/*）に X-Frame-Options: DENY がある
+  const headers = readFileSync("dist/client/_headers", "utf8");
+  if (!/^\/\*\n(?:[ \t]+.*\n)*?[ \t]+X-Frame-Options: DENY$/m.test(headers))
+    fail(
+      "P2-5 本体の dist/client/_headers の /* に X-Frame-Options: DENY がない",
+    );
 } else if (target === "admin") {
   const worker = files("admin/dist/soraca_admin").filter((f) =>
     f.endsWith(".js"),
