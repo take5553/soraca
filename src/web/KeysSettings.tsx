@@ -1,5 +1,6 @@
 // 学習画面のキー操作を変える（設定画面）。ボタンを押してから押したキー（Ctrl・Alt・Shift・⌘ との組み合わせ）を
-// 割り当て、すぐ保存する。ほかの動作と同じなら入れ替える。Esc で取り消し、Tab・フォーカスが外れても取り消す
+// 割り当て、すぐ保存する。ほかの動作と同じなら入れ替える（こちらが未割り当てなら、ほかの動作が未割り当てになる）。
+// Esc で取り消し、Tab・フォーカスが外れても取り消す
 import { type KeyboardEvent, useRef, useState } from "react";
 import {
   type Action,
@@ -43,7 +44,11 @@ export function KeysSettings() {
       other
         ? { ...keys, [action]: combo, [other]: keys[action] }
         : { ...keys, [action]: combo },
-      other ? `「${actionLabels[other]}」と入れ替えました` : "",
+      !other
+        ? ""
+        : keys[action]
+          ? `「${actionLabels[other]}」と入れ替えました`
+          : `「${actionLabels[other]}」から移しました（「${actionLabels[other]}」は未割り当てになりました）`,
     );
   }
 
@@ -76,8 +81,10 @@ export function KeysSettings() {
             >
               {recording === a ? (
                 <span className="muted">キーを押してください</span>
-              ) : (
+              ) : keys[a] ? (
                 <KeyCombo combo={keys[a]} />
+              ) : (
+                <span className="muted">未割り当て</span>
               )}
             </button>
           </li>

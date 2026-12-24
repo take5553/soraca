@@ -19,7 +19,7 @@ type Props = {
   index: number;
   revealed: boolean;
   // 進むキー。入力欄の中でも効くもの（Ctrl・⌘・Alt つき）なら案内を出す（StudyPage.tsx）
-  forwardKey: Combo;
+  forwardKey: Combo | null;
   textareaRef: Ref<HTMLTextAreaElement>;
 };
 

@@ -153,7 +153,11 @@ export function StudyPage() {
                 type="button"
                 className="icon-btn"
                 aria-label="書き出しパッド"
-                title={`書き出しパッド（${comboText(keys.togglePad)}）`}
+                title={
+                  keys.togglePad
+                    ? `書き出しパッド（${comboText(keys.togglePad)}）`
+                    : "書き出しパッド"
+                }
                 aria-pressed={padOpen}
                 onClick={togglePad}
               >
@@ -167,7 +171,7 @@ export function StudyPage() {
                     label: "このカードを編集",
                     icon: Pencil,
                     onSelect: edit,
-                    combo: keys.edit,
+                    combo: keys.edit ?? undefined,
                   },
                   {
                     label: "新規作成",
