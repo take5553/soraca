@@ -138,7 +138,7 @@ export function StudyPage() {
 
   // 進み具合は表・裏の 1 面ごと（全部で 2N 面、「終了！」で 100%）
   const pct = Math.round(((2 * i + (revealed ? 1 : 0)) / (2 * n)) * 100);
-  const verb = done ? "終了" : revealed ? "次へ" : "答えを表示";
+  const verb = revealed ? "次へ" : "答えを表示";
   const progressText = done
     ? `終了、${pct}%`
     : `${n}枚中${i + 1}枚目の${revealed ? "裏" : "表"}、${pct}%`;
@@ -210,22 +210,61 @@ export function StudyPage() {
       >
         <span style={{ width: `${pct}%` }} />
       </div>
+      {/* 「終了！」では中央のボタンで選ぶので、ヒントは出さない（高さは保つ） */}
       <p className="hint">
-        <span className="wide-only">
-          クリックで{verb} <KeyCombo combo={keys.forward} />
-        </span>
-        <span className="narrow-only">タップで{verb}</span>
+        {!done && (
+          <>
+            <span className="wide-only">
+              クリックで{verb} <KeyCombo combo={keys.forward} />
+            </span>
+            <span className="narrow-only">タップで{verb}</span>
+          </>
+        )}
       </p>
       {/* カードの領域と書き出しパッド（PC は横、スマホは縦に並べる） */}
       <div className="study-main">
         {/* カードの領域だけをスクロールさせる */}
         <div className="face-area">
-          {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: キー操作は document で受ける */}
-          <div className="face" onClick={clickFace}>
-            <div className="face-text" aria-live="polite">
-              {card ? (revealed ? card.back : card.front) : "終了！"}
+          {done ? (
+            // 「終了！」では、デッキに戻るかもう一度かをボタンで選ぶ
+            <div className="study-done">
+              <p className="face-text" aria-live="polite">
+                終了！
+              </p>
+              <div className="study-done-actions">
+                <Link className="pill" to={deckPath}>
+                  <ArrowLeft />
+                  デッキに戻る
+                  <span className="wide-only">
+                    <KeyCombo combo={keys.forward} />
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  className="pill"
+                  onClick={() => restart(false)}
+                >
+                  <RotateCcw />
+                  同じ順でもう一度
+                </button>
+                <button
+                  type="button"
+                  className="pill"
+                  onClick={() => restart(true)}
+                >
+                  <Shuffle />
+                  シャッフルしてもう一度
+                </button>
+              </div>
             </div>
-          </div>
+          ) : (
+            // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: キー操作は document で受ける
+            <div className="face" onClick={clickFace}>
+              <div className="face-text" aria-live="polite">
+                {revealed ? card?.back : card?.front}
+              </div>
+            </div>
+          )}
         </div>
         {/* 「終了！」では閉じておく（開閉の状態は保つ） */}
         <WritingPad
@@ -249,57 +288,35 @@ export function StudyPage() {
             <KeyCombo combo={keys.backward} />
           </span>
         </button>
-        {/* 状態のボタン。付けると他方は外れる（queries.ts の toggleStatus）。
-            「終了！」では代わりに、同じカードをもう一度出すボタン */}
-        {done ? (
-          <div className="study-status">
-            <button
-              type="button"
-              className="pill"
-              onClick={() => restart(false)}
-              aria-label="同じ順でもう一度"
-            >
-              <RotateCcw />
-              <span className="wide-only">同じ順で</span>もう一度
-            </button>
-            <button
-              type="button"
-              className="pill"
-              onClick={() => restart(true)}
-              aria-label="シャッフルしてもう一度"
-            >
-              <Shuffle />
-              シャッフル<span className="wide-only">してもう一度</span>
-            </button>
-          </div>
-        ) : (
-          <div className="study-status">
-            <button
-              type="button"
-              className={`pill flag${card?.status === "weak" ? " on" : ""}`}
-              onClick={toggleWeak}
-              aria-pressed={card?.status === "weak"}
-            >
-              <Flag />
-              苦手
-              <span className="wide-only">
-                <KeyCombo combo={keys.toggleWeak} />
-              </span>
-            </button>
-            <button
-              type="button"
-              className={`pill learn${card?.status === "learned" ? " on" : ""}`}
-              onClick={toggleLearned}
-              aria-pressed={card?.status === "learned"}
-            >
-              <Check />
-              暗記済み
-              <span className="wide-only">
-                <KeyCombo combo={keys.toggleLearned} />
-              </span>
-            </button>
-          </div>
-        )}
+        {/* 状態のボタン。付けると他方は外れる（queries.ts の toggleStatus） */}
+        <div className="study-status">
+          <button
+            type="button"
+            className={`pill flag${card?.status === "weak" ? " on" : ""}`}
+            onClick={toggleWeak}
+            aria-pressed={card?.status === "weak"}
+            disabled={done}
+          >
+            <Flag />
+            苦手
+            <span className="wide-only">
+              <KeyCombo combo={keys.toggleWeak} />
+            </span>
+          </button>
+          <button
+            type="button"
+            className={`pill learn${card?.status === "learned" ? " on" : ""}`}
+            onClick={toggleLearned}
+            aria-pressed={card?.status === "learned"}
+            disabled={done}
+          >
+            <Check />
+            暗記済み
+            <span className="wide-only">
+              <KeyCombo combo={keys.toggleLearned} />
+            </span>
+          </button>
+        </div>
       </div>
       {modal === "edit" && card && (
         <CardDialog deckId={id} card={card} onClose={() => setModal(null)} />
