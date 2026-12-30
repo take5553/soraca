@@ -39,6 +39,7 @@ Soraca が守る約束。利用者のデータを守るとともに、起きた�
 | P2-3 | バックアップの読み込みは、すべて置き換わるか、何も変わらないかのどちらか | `src/server/data.test.ts`（不正なバックアップでは今のデータを変えない） |
 | P2-4 | 取り返しのつかない操作（デッキ・カードの削除、アカウントの削除、バックアップの読み込み、削除の通知の記録）は、誰が（本人か管理者か）・いつ・何を（操作の種類と対象の ID）したかを記録する。記録にデッキ名やカードの中身を含めない | 未実装 |
 | P2-5 | 本体と管理画面は、他のサイトに埋め込ませない（`X-Frame-Options: DENY`）。本人がこの画面だと気づかないまま押した操作で、データが変わらないようにする | 本体：`scripts/check-dist.mjs main`（`npm run build` の最後。`dist/client/_headers` のすべてのパス `/*` に `X-Frame-Options: DENY` があること）。管理画面：`admin/src/worker.test.ts`（偽の `ASSETS` を渡した Worker に画面と API をリクエストし、応答に `X-Frame-Options: DENY` が付くこと） |
+| P2-6 | 管理画面は、他のサイトから送られた変更（GET・HEAD・OPTIONS 以外）を受け付けない（Hono の `csrf()`。`Sec-Fetch-Site` が `same-origin` か、`Origin` が同じときだけ通す）。管理者が罠のページを開いただけで、削除の通知などが記録されないようにする | `admin/src/worker.test.ts`（Worker に本文のない POST で削除の通知を送り、`Origin` が他のサイト・`Sec-Fetch-Site` が `cross-site` や `same-site`・どちらもないなら 403 で記録されず、同じ `Origin` か `same-origin` なら記録されること） |
 
 ## P3. 確かでない状態を、確かなものとして見せない
 
