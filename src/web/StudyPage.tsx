@@ -1,4 +1,4 @@
-// 学習（/decks/:id/study）。表 → 裏 → 次の表 … → 「終了！」と進む
+// 学習（/decks/:id/study）。問題の面 → 答えの面 → 次の問題 … → 「終了！」と進む（出題する面が「裏 → 表」なら裏が問題）
 import {
   ArrowLeft,
   Check,
@@ -38,8 +38,10 @@ export function StudyPage() {
   const padRef = useRef<HTMLTextAreaElement>(null);
   // キー操作の割り当て（設定画面の KeysSettings.tsx で変える）
   const [keys] = useState(loadKeys);
+  // 出題設定。画面を開いたときのものを使う
+  const [prefs] = useState(loadPrefs);
 
-  if (deck.data && !queue) setQueue(studyQueue(deck.data.cards, loadPrefs()));
+  if (deck.data && !queue) setQueue(studyQueue(deck.data.cards, prefs));
 
   // 学習中に削除されたカードは飛ばす（編集・状態の切り替えは今のデータで描く）
   const cards = new Map(deck.data?.cards.map((c) => [c.id, c]));
@@ -49,6 +51,8 @@ export function StudyPage() {
   const revealed = pos.revealed && i < n;
   const done = i >= n;
   const card = done ? undefined : cards.get(ids[i]);
+  // revealed は答えを表示中。今出ている面が裏かどうか
+  const showingBack = revealed !== (prefs.face === "back");
   const deckPath = `/decks/${id}`;
 
   // 進む（状態は変えない）。「終了！」から進むとデッキに戻る
@@ -141,7 +145,7 @@ export function StudyPage() {
   const verb = revealed ? "次へ" : "答えを表示";
   const progressText = done
     ? `終了、${pct}%`
-    : `${n}枚中${i + 1}枚目の${revealed ? "裏" : "表"}、${pct}%`;
+    : `${n}枚中${i + 1}枚目の${showingBack ? "裏" : "表"}、${pct}%`;
 
   return (
     <main className="study">
@@ -261,7 +265,7 @@ export function StudyPage() {
             // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: キー操作は document で受ける
             <div className="face" onClick={clickFace}>
               <div className="face-text" aria-live="polite">
-                {revealed ? card?.back : card?.front}
+                {showingBack ? card?.back : card?.front}
               </div>
             </div>
           )}

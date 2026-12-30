@@ -56,6 +56,16 @@ export function StudyDialog({
           ]}
           onChange={(order) => setPrefs({ ...prefs, order })}
         />
+        <RadioCards
+          legend="出題する面"
+          name="face"
+          value={prefs.face}
+          options={[
+            ["front", "表 → 裏"],
+            ["back", "裏 → 表"],
+          ]}
+          onChange={(face) => setPrefs({ ...prefs, face })}
+        />
         <div className="field">
           <label htmlFor={limitId}>出題枚数</label>
           <input

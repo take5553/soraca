@@ -27,22 +27,42 @@ afterEach(cleanup);
 
 it("範囲（未暗記は苦手を含む）に入るカードを並べてから、枚数だけ選ぶ（0 と範囲より多い枚数はすべて）", () => {
   const queue = (limit: number) =>
-    studyQueue(cards, { scope: "unlearned", order: "added", limit });
+    studyQueue(cards, {
+      scope: "unlearned",
+      order: "added",
+      face: "front",
+      limit,
+    });
   expect(queue(2)).toEqual(["c1", "c2"]);
   expect(queue(0)).toEqual(["c1", "c2", "c3"]);
   expect(queue(9)).toEqual(["c1", "c2", "c3"]);
   expect(
-    studyQueue(cards, { scope: "weak", order: "added", limit: 0 }),
+    studyQueue(cards, {
+      scope: "weak",
+      order: "added",
+      face: "front",
+      limit: 0,
+    }),
   ).toEqual(["c2"]);
 
   // 並べ替えが先なら、最後のカードも選ばれうる
   const random = vi.spyOn(Math, "random").mockReturnValue(0);
   expect(
-    studyQueue(cards, { scope: "all", order: "shuffle", limit: 2 }),
+    studyQueue(cards, {
+      scope: "all",
+      order: "shuffle",
+      face: "front",
+      limit: 2,
+    }),
   ).toEqual(["c1", "c2"]);
   random.mockReturnValue(0.5);
   expect(
-    studyQueue(cards, { scope: "all", order: "shuffle", limit: 2 }),
+    studyQueue(cards, {
+      scope: "all",
+      order: "shuffle",
+      face: "front",
+      limit: 2,
+    }),
   ).toContain("c3");
   random.mockRestore();
 });
@@ -68,4 +88,17 @@ it("枚数を入れると出題するカードの数が変わり、開始する�
   expect(count()).toBe("3");
   fireEvent.click(screen.getByRole("button", { name: "開始" }));
   expect(loadPrefs().limit).toBe(0);
+});
+
+it("出題する面がない前の設定は、ほかの値を残して「表 → 裏」で読む", () => {
+  localStorage.setItem(
+    "soraca:prefs",
+    JSON.stringify({ scope: "weak", order: "shuffle", limit: 5 }),
+  );
+  expect(loadPrefs()).toEqual({
+    scope: "weak",
+    order: "shuffle",
+    face: "front",
+    limit: 5,
+  });
 });

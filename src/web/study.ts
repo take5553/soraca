@@ -8,6 +8,8 @@ const prefsSchema = z.object({
   // unlearned は未暗記と苦手（暗記済みでないもの）、weak は苦手だけ
   scope: z.enum(["unlearned", "weak", "all"]).catch("unlearned"),
   order: z.enum(["added", "shuffle"]).catch("added"),
+  // 先に出す面。back なら裏を問題にして表を答えにする
+  face: z.enum(["front", "back"]).catch("front"),
   // 出題する枚数。0 ならすべて
   limit: z.number().int().min(0).catch(0),
 });
@@ -21,7 +23,7 @@ export function loadPrefs(): Prefs {
     saved = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}");
   } catch {}
   return prefsSchema
-    .catch({ scope: "unlearned", order: "added", limit: 0 })
+    .catch({ scope: "unlearned", order: "added", face: "front", limit: 0 })
     .parse(saved);
 }
 
