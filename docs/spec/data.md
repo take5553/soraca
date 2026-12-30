@@ -40,7 +40,7 @@
   - `decks(id, user_id, name, created_at)` — ユーザーを消すと一緒に消える。
   - `cards(id, deck_id, front, back, status, created_at)` — デッキを消すと一緒に消える。`status` は `unlearned`（未暗記）・`weak`（苦手）・`learned`（暗記済み）のどれか（[ADR 0023](../adr/0023-weak-status.md)）。
 - 並びは作成順（同じ時刻なら入れた順）。
-- 出題設定（[study.md](study.md)）は端末ごとの設定として localStorage のキー `soraca:prefs` に `{ "scope": "unlearned" | "weak" | "all", "order": "added" | "shuffle", "limit": 0 以上の整数（0 はすべて） }` で保存する。バックアップには含めない。読めない・値が不正なら初期値を使う。
+- 出題設定（[study.md](study.md)）は端末ごとの設定として localStorage のキー `soraca:prefs` に `{ "scope": "unlearned" | "weak" | "all", "order": "added" | "shuffle", "face": "front" | "back", "limit": 0 以上の整数（0 はすべて） }` で保存する。バックアップには含めない。読めない・値が不正なら初期値を使う（項目ごとに。足した項目がない前の値も、ほかの項目は残る）。
 - 学習画面のキーの割り当て（[study.md](study.md)）も端末ごとに localStorage の `soraca:keys` に、初期値から変えた動作だけを `{ "forward" | "backward" | "toggleLearned" | "toggleWeak" | "togglePad" | "edit": { "key": KeyboardEvent.key（英字は大文字）, "ctrl", "alt", "shift", "meta": boolean } | null（未割り当て） }` で保存する（[ADR 0024](../adr/0024-keys-save-changes-only.md)）。バックアップには含めない。読むときは初期値に重ねる。保存にない動作は初期値で、その初期値が変えた動作のキーと同じなら未割り当てにする。読めない値・知らない動作は無視する（その動作は初期値）。
 - テーマ（[settings.md](settings.md)）も端末ごとに localStorage の `soraca:theme` に `"light"` か `"dark"` で保存する（システムに合わせるときはキーを消す）。バックアップには含めない。ほかの値なら、システムに合わせる。
 
