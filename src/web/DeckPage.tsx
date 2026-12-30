@@ -1,5 +1,5 @@
 // デッキ詳細（/decks/:id）。カードの一覧・表示・追加・編集・削除・状態（未暗記・苦手・暗記済み）の切り替え。
-// N でカードを追加、S で学習の設定を開く
+// N でカードを追加、S で学習の設定を開く、/ で検索欄へ
 import {
   Check,
   ChevronLeft,
@@ -7,10 +7,11 @@ import {
   Pencil,
   Play,
   Plus,
+  Search,
   Trash,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { isNotFound } from "./api";
 import { CardDialog } from "./CardDialog";
@@ -37,11 +38,17 @@ const statusLabels = {
 // 改行は半角スペースにして 1 行で出す（長ければ CSS の .line で「…」に省略）
 const oneLine = (s: string) => s.replace(/\r?\n/g, " ");
 
+// 検索では全角・半角と大文字・小文字を区別しない
+const normalize = (s: string) => s.normalize("NFKC").toLowerCase();
+
 export function DeckPage() {
   const { id = "" } = useParams();
   const deck = useDeck(id);
   const setStatus = useSetStatus();
   const remove = useDeleteCard();
+  // 一覧の検索語
+  const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
   // 開いているモーダル。card が null なら追加
   const [modal, setModal] = useState<
     | { type: "view"; card: Card }
@@ -53,7 +60,11 @@ export function DeckPage() {
   const cardCount = deck.data?.cards.length ?? 0;
   const addCard = () => setModal({ type: "card", card: null });
   const openStudy = () => cardCount > 0 && setModal({ type: "study" });
-  useShortcuts({ n: addCard, s: openStudy });
+  useShortcuts({
+    n: addCard,
+    s: openStudy,
+    "/": () => searchRef.current?.focus(),
+  });
   // 開いたら「学習を始める」（カードがなければ「最初のカードを追加」）にフォーカスを置く
   const focusOnce = useFocusOnce();
 
@@ -80,6 +91,11 @@ export function DeckPage() {
   const cards = deck.data.cards.toReversed(); // 新しい順
   const learned = cards.filter((c) => c.status === "learned").length;
   const weak = cards.filter((c) => c.status === "weak").length;
+  // 表か裏に検索語を含むカード（前後の空白は除く。空なら全部）
+  const q = normalize(query.trim());
+  const shown = q
+    ? cards.filter((c) => normalize(`${c.front}\n${c.back}`).includes(q))
+    : cards;
 
   return (
     <>
@@ -115,59 +131,86 @@ export function DeckPage() {
 
       {cards.length ? (
         <>
+          <div className="search">
+            <Search aria-hidden="true" />
+            <input
+              ref={searchRef}
+              className="search-input"
+              type="search"
+              aria-label="カードを検索"
+              placeholder="表・裏で検索"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                // Esc で検索語を消す（消してから外す）
+                if (e.key !== "Escape" || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                if (query) setQuery("");
+                else e.currentTarget.blur();
+              }}
+            />
+            <kbd className="search-key wide-only">/</kbd>
+          </div>
           <div className="list-head caption muted">
-            <span>カード</span>
+            <span>{q ? `検索結果 ${shown.length} 枚` : "カード"}</span>
             <span>新しい順</span>
           </div>
-          <ul className="list">
-            {cards.map((c) => (
-              <li key={c.id} className="list-row card-row">
-                <button
-                  type="button"
-                  className="card-text"
-                  onClick={() => setModal({ type: "view", card: c })}
-                >
-                  <span className="line card-front">{oneLine(c.front)}</span>
-                  <span className="line card-back">{oneLine(c.back)}</span>
-                </button>
-                <span className={`badge ${c.status}`}>
-                  {statusLabels[c.status]}
-                </span>
-                <Menu
-                  label={`${oneLine(c.front)}の操作`}
-                  items={[
-                    {
-                      label:
-                        c.status === "learned"
-                          ? "暗記済みを外す"
-                          : "暗記済みにする",
-                      icon: c.status === "learned" ? X : Check,
-                      onSelect: () =>
-                        setStatus(deck.data, c, toggleStatus(c, "learned")),
-                    },
-                    {
-                      label: c.status === "weak" ? "苦手を外す" : "苦手にする",
-                      icon: c.status === "weak" ? X : Flag,
-                      onSelect: () =>
-                        setStatus(deck.data, c, toggleStatus(c, "weak")),
-                    },
-                    {
-                      label: "編集する",
-                      icon: Pencil,
-                      onSelect: () => setModal({ type: "card", card: c }),
-                    },
-                    "separator",
-                    {
-                      label: "削除する",
-                      icon: Trash,
-                      danger: true,
-                      onSelect: () => setModal({ type: "delete", card: c }),
-                    },
-                  ]}
-                />
-              </li>
-            ))}
-          </ul>
+          {shown.length === 0 ? (
+            <div className="empty">
+              <p className="empty-title">一致するカードがありません</p>
+            </div>
+          ) : (
+            <ul className="list">
+              {shown.map((c) => (
+                <li key={c.id} className="list-row card-row">
+                  <button
+                    type="button"
+                    className="card-text"
+                    onClick={() => setModal({ type: "view", card: c })}
+                  >
+                    <span className="line card-front">{oneLine(c.front)}</span>
+                    <span className="line card-back">{oneLine(c.back)}</span>
+                  </button>
+                  <span className={`badge ${c.status}`}>
+                    {statusLabels[c.status]}
+                  </span>
+                  <Menu
+                    label={`${oneLine(c.front)}の操作`}
+                    items={[
+                      {
+                        label:
+                          c.status === "learned"
+                            ? "暗記済みを外す"
+                            : "暗記済みにする",
+                        icon: c.status === "learned" ? X : Check,
+                        onSelect: () =>
+                          setStatus(deck.data, c, toggleStatus(c, "learned")),
+                      },
+                      {
+                        label:
+                          c.status === "weak" ? "苦手を外す" : "苦手にする",
+                        icon: c.status === "weak" ? X : Flag,
+                        onSelect: () =>
+                          setStatus(deck.data, c, toggleStatus(c, "weak")),
+                      },
+                      {
+                        label: "編集する",
+                        icon: Pencil,
+                        onSelect: () => setModal({ type: "card", card: c }),
+                      },
+                      "separator",
+                      {
+                        label: "削除する",
+                        icon: Trash,
+                        danger: true,
+                        onSelect: () => setModal({ type: "delete", card: c }),
+                      },
+                    ]}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       ) : (
         <div className="empty">

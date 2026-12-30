@@ -1507,3 +1507,43 @@ kbd {
 .legal-body > .legal-links {
   margin-top: 48px;
 }
+
+/* カードの検索欄（デッキ詳細） */
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--space-16);
+}
+.search svg {
+  position: absolute;
+  left: var(--space-12);
+  color: var(--muted);
+  pointer-events: none;
+}
+.search-key {
+  position: absolute;
+  right: var(--space-12);
+  pointer-events: none;
+}
+.search-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 calc(var(--space-12) * 2 + 18px);
+  font: inherit;
+  font-size: 1rem; /* 16px 未満だと iPhone で画面が拡大される */
+  color: var(--fg);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.search-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+  outline: none;
+}
+/* 入力中はキーの案内を隠す（消すボタンと重ならないように） */
+.search-input:focus ~ .search-key,
+.search-input:not(:placeholder-shown) ~ .search-key {
+  display: none;
+}

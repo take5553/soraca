@@ -1,7 +1,7 @@
 // PC でマウスなしに主な操作をするための部品（ADR 0012）。ページのショートカットと、開いたときのフォーカス
 import { useCallback, useEffect, useRef } from "react";
 
-// ページのショートカット（修飾キーなしの英字 1 文字。例: { n: addCard }）。割り当ては固定。
+// ページのショートカット（修飾キーなしの 1 文字。例: { n: addCard }。検索欄は GitHub などと同じ "/"）。割り当ては固定。
 // 入力欄・メニューにフォーカスがあるとき、モーダルを開いているとき、修飾キーを押しているとき、
 // 日本語入力の変換中は反応しない
 export function useShortcuts(handlers: Record<string, () => void>) {
